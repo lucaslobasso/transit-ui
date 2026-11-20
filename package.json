@@ -1,0 +1,13 @@
+{
+  "name": "transit-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared design system for Terminal, Station and Line",
+  "scripts": {
+    "sync": "node sync.mjs all",
+    "check": "node sync.mjs all --check",
+    "test": "node --test test/",
+    "lint:css": "node tools/lint-css.mjs src"
+  }
+}

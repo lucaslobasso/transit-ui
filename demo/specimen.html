@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>transit-ui specimen</title>
+<link rel="stylesheet" href="../src/fonts.css">
+<link rel="stylesheet" href="../src/tokens.css">
+<link rel="stylesheet" id="accent" href="../src/accents/terminal.css">
+<link rel="stylesheet" href="../src/base.css">
+<style>
+  /* Specimen layout only (not part of the system). */
+  body { padding: var(--s6) var(--pad) var(--s7); }
+  h1 { margin: 0 0 var(--s1); font-size: var(--fs-2xl); font-weight: 700; letter-spacing: var(--ls-tight); line-height: var(--lh-tight); }
+  h1 span { color: var(--accent); }
+  .lede { margin: 0 0 var(--s5); color: var(--muted); }
+  .sp-section { margin: 0 0 var(--s7); }
+  .sp-section > h2 { margin: 0 0 var(--s4); padding-bottom: var(--s2); border-bottom: 0.1rem solid var(--line); color: var(--muted); font-size: var(--fs-sm); font-weight: 600; letter-spacing: var(--ls-wide); text-transform: uppercase; }
+  .sp-row { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 var(--s3); }
+  .sp-row > * { margin: 0 var(--s3) var(--s3) 0; }
+  .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); grid-gap: var(--s4); }
+  .sp-col { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); grid-gap: var(--s5); align-items: start; }
+  .sp-label { display: block; margin-bottom: var(--s1); color: var(--muted); font-size: var(--fs-xs); }
+  .sw { border-radius: var(--r-md); overflow: hidden; background: var(--surface-1); }
+  .sw i { display: block; height: 5rem; box-shadow: inset 0 0 0 0.1rem var(--line); }
+  .sw div { padding: var(--s2); font-size: var(--fs-xs); }
+  .sw b { display: block; color: var(--text); font-weight: 600; }
+  .sw span { color: var(--muted); }
+  .type-row { display: flex; align-items: baseline; padding: var(--s2) 0; border-bottom: 0.1rem solid var(--line); }
+  .type-row code { flex: none; width: 10rem; color: var(--muted); font-size: var(--fs-xs); }
+  .type-row div { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .liga-grid { display: grid; grid-template-columns: 10rem minmax(0, 1fr) minmax(0, 1fr); word-break: break-all; grid-gap: var(--s2) var(--s4); align-items: baseline; font-size: var(--fs-lg); }
+  .liga-grid .h { color: var(--muted); font-size: var(--fs-xs); }
+  .poster { width: 13rem; }
+  .thumb { width: 22rem; }
+  .art { background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.55), var(--surface-2) 70%); }
+  .panel { padding: var(--s4); border-radius: var(--r-lg); background: var(--surface-1); }
+  .demo-stage { position: relative; height: 34rem; border-radius: var(--r-lg); overflow: hidden; background: var(--surface-2); transform: translateZ(0); }
+  /* Overlays are position:fixed; translateZ on the stage makes them stay inside it here. */
+  .demo-stage .sheet-backdrop, .demo-stage .sheet, .demo-stage .dialog, .demo-stage .toast { animation: none; }
+  .demo-stage .sheet { left: var(--s4); right: var(--s4); width: auto; max-height: 30rem; }
+  .reading { max-width: 60rem; font-size: 1.6rem; line-height: 1.6; color: var(--text-2); }
+  .switcher { position: fixed; right: var(--pad); top: var(--s4); z-index: var(--z-sticky); display: flex; padding: var(--s1); border-radius: var(--r-pill); background: var(--surface-1); box-shadow: var(--shadow-2); }
+  .switcher .chip { margin: 0 var(--s1) 0 0; }
+  .switcher .chip:last-child { margin-right: 0; }
+</style>
+</head>
+<body>
+
+<div class="switcher" role="group" aria-label="Accent">
+  <button class="chip is-current" data-f data-accent="terminal">terminal</button>
+  <button class="chip" data-f data-accent="station">station</button>
+  <button class="chip" data-f data-accent="line">line</button>
+</div>
+
+<h1>transit<span>-ui</span></h1>
+<p class="lede">Tokens, Fira Code and base components for Terminal, Station and Line. Focus states use <code class="no-liga">.is-focused</code>; Tab or click also focuses the real controls.</p>
+
+<!-- ---- colour ---- -->
+<section class="sp-section">
+  <h2>Colour</h2>
+  <div class="sp-grid" id="swatches"></div>
+</section>
+
+<!-- ---- type ---- -->
+<section class="sp-section">
+  <h2>Type scale (Fira Code)</h2>
+  <div class="type-row"><code>--fs-2xl 700</code><div style="font-size:var(--fs-2xl);font-weight:700;letter-spacing:var(--ls-tight)">Severance &mdash; Season 2</div></div>
+  <div class="type-row"><code>--fs-xl 700</code><div style="font-size:var(--fs-xl);font-weight:700">Continue watching</div></div>
+  <div class="type-row"><code>--fs-lg 600</code><div style="font-size:var(--fs-lg);font-weight:600">Chapter 112: The long road home</div></div>
+  <div class="type-row"><code>--fs-md 500</code><div style="font-size:var(--fs-md);font-weight:500">Playing next: Nils Frahm &ndash; Says (live)</div></div>
+  <div class="type-row"><code>--fs-md 400</code><div style="font-size:var(--fs-md)">The quick brown fox jumps over the lazy dog. 0123456789</div></div>
+  <div class="type-row"><code>--fs-sm 400</code><div style="font-size:var(--fs-sm);color:var(--text-2)">Áéíóú ñ ç ß ł ő &ndash; &mdash; &hellip; &ldquo;quotes&rdquo; &larr; &rarr; &uarr; &darr; &check; &times; &plusmn; &le; &ge;</div></div>
+  <div class="type-row"><code>--fs-xs 400</code><div style="font-size:var(--fs-xs);color:var(--muted)">2026 &middot; 1h 52m &middot; HDR &middot; 5.1 &middot; 1920x1080 (.no-liga): <span class="no-liga">1920x1080</span></div></div>
+</section>
+
+<!-- ---- ligatures ---- -->
+<section class="sp-section">
+  <h2>Ligatures</h2>
+  <div class="liga-grid">
+    <span class="h">sample</span><span class="h">body (calt + liga on)</span><span class="h">.no-liga</span>
+    <code class="h no-liga">=&gt; -&gt; !=</code><span>=&gt; -&gt; != &lt;-</span><span class="no-liga">=&gt; -&gt; != &lt;-</span>
+    <code class="h no-liga">=== &lt;= &gt;=</code><span>=== &lt;= &gt;= !==</span><span class="no-liga">=== &lt;= &gt;= !==</span>
+    <code class="h no-liga">www :: //</code><span>www :: // ...</span><span class="no-liga">www :: // ...</span>
+    <code class="h no-liga">url / code</code><span>http://jf.local:8096</span><span class="no-liga">http://jf.local:8096</span>
+  </div>
+  <p class="sp-label" style="margin-top:var(--s3)">Inputs and textareas default to no ligatures:</p>
+  <div class="field" style="max-width:40rem"><input value="a => b != c" aria-label="no-liga input"></div>
+</section>
+
+<!-- ---- buttons & chips ---- -->
+<section class="sp-section">
+  <h2>Buttons</h2>
+  <div class="sp-row">
+    <button class="btn" data-f>Default</button>
+    <button class="btn btn-primary" data-f><span class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>Play</button>
+    <button class="btn btn-ghost" data-f>Ghost</button>
+    <button class="btn btn-danger" data-f>Delete</button>
+    <button class="btn btn-icon" data-f aria-label="More"><span class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></button>
+    <button class="btn btn-sm" data-f>Small</button>
+    <button class="btn" data-f aria-disabled="true">Disabled</button>
+  </div>
+  <span class="sp-label">focused (.is-focused)</span>
+  <div class="sp-row">
+    <button class="btn is-focused" data-f>Default</button>
+    <button class="btn btn-primary is-focused" data-f>Play</button>
+    <button class="btn btn-ghost is-focused" data-f>Ghost</button>
+    <button class="btn btn-danger is-focused" data-f>Delete</button>
+    <button class="btn btn-icon is-focused" data-f aria-label="More"><span class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span></button>
+  </div>
+  <span class="sp-label">chips &middot; badges</span>
+  <div class="chips" style="margin-bottom:var(--s3)">
+    <button class="chip is-current" data-f>All</button>
+    <button class="chip" data-f>Unread</button>
+    <button class="chip is-focused" data-f>Downloaded</button>
+    <button class="chip" data-f>Season 1</button>
+    <span class="chip chip-outline">4K</span>
+    <span class="chip chip-accent">New</span>
+  </div>
+  <div class="sp-row">
+    <span class="badge">12</span><span class="badge badge-accent">3</span><span class="badge badge-danger">!</span>
+    <span class="badge badge-success">synced</span><span class="badge badge-warning">stale</span>
+  </div>
+</section>
+
+<!-- ---- cards ---- -->
+<section class="sp-section">
+  <h2>Cards</h2>
+  <div class="sp-row" style="align-items:flex-start">
+    <div class="card poster" data-f><div class="card-box card-box-poster art"><div class="card-shade"></div><span class="badge badge-accent card-badge">3</span></div>
+      <div class="card-meta"><div class="card-title">The Long Dark Tea-Time of the Soul</div><div class="card-sub">2024 &middot; Film</div></div></div>
+    <div class="card poster is-focused" data-f><div class="card-box card-box-poster art"></div>
+      <div class="card-meta"><div class="card-title">Focused card</div><div class="card-sub">scale 1.04 + ring</div></div></div>
+    <div class="card thumb" data-f><div class="card-box card-box-thumb art"><div class="card-shade"></div><div class="progress card-progress"><div class="progress-fill" style="width:62%"></div></div></div>
+      <div class="card-meta"><div class="card-title">S2:E4 &middot; Woe's Hollow</div><div class="card-sub">31 min left</div></div></div>
+    <div class="card poster" data-f><div class="card-box card-box-poster"><div class="card-fallback">No artwork</div></div>
+      <div class="card-meta"><div class="card-title">Fallback</div><div class="card-sub">&nbsp;</div></div></div>
+    <div class="card poster"><div class="card-box card-box-poster skeleton"></div>
+      <div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-line-short"></div></div>
+  </div>
+</section>
+
+<!-- ---- forms ---- -->
+<section class="sp-section">
+  <h2>Fields, toggles, sliders, progress</h2>
+  <div class="sp-col">
+    <div class="panel">
+      <label class="field-label">Server</label>
+      <div class="field"><input placeholder="http://192.168.1.10:8096" aria-label="Server"></div>
+      <div class="field-hint">Your Jellyfin address.</div>
+      <div style="height:var(--s3)"></div>
+      <label class="field-label">Focused</label>
+      <div class="field is-focused"><input value="https://jf.example.net" aria-label="Focused field"></div>
+      <div style="height:var(--s3)"></div>
+      <label class="field-label">Error</label>
+      <div class="field field-error"><input value="htp:/bad" aria-label="Error field"></div>
+      <div class="field-hint field-hint-error">That doesn't look like a URL.</div>
+    </div>
+    <div class="panel">
+      <div class="sp-row"><span class="toggle" data-f role="switch" aria-checked="false"><span></span></span><span>Off</span></div>
+      <div class="sp-row"><span class="toggle is-on" data-f role="switch" aria-checked="true"><span></span></span><span>On</span></div>
+      <div class="sp-row"><span class="toggle is-on is-focused" data-f role="switch" aria-checked="true"><span></span></span><span>Focused</span></div>
+      <span class="sp-label">input[type=range].slider</span>
+      <input type="range" class="slider" min="0" max="100" value="40" aria-label="Native slider">
+      <span class="sp-label" style="margin-top:var(--s3)">.slider-custom (focused)</span>
+      <div class="slider-custom is-focused" data-f role="slider" aria-valuenow="70"><div class="slider-track"><div class="slider-fill" style="width:70%"></div></div><div class="slider-thumb" style="left:70%"></div></div>
+      <span class="sp-label" style="margin-top:var(--s3)">.progress / .progress-lg</span>
+      <div class="progress" style="margin-bottom:var(--s2)"><div class="progress-fill" style="width:35%"></div></div>
+      <div class="progress progress-lg"><div class="progress-fill" style="width:80%"></div></div>
+      <div class="sp-row" style="margin-top:var(--s4)"><span class="spinner"></span><span class="spinner spinner-sm"></span><span class="progress-time">01:02:33 / 01:52:00</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ---- lists ---- -->
+<section class="sp-section">
+  <h2>Section title &amp; list</h2>
+  <div class="sp-col">
+    <div>
+      <div class="section-title">Chapters</div>
+      <div class="list">
+        <div class="list-item" data-f><div class="list-main"><div class="list-title">Ch. 114 &mdash; Across the river</div><div class="list-sub">Today</div></div><div class="list-side">24 p</div></div>
+        <div class="list-item is-current" data-f><div class="list-main"><div class="list-title">Ch. 113 &mdash; Current (reading)</div><div class="list-sub">Yesterday</div></div><div class="list-side">p 12/22</div></div>
+        <div class="list-item is-focused" data-f><div class="list-main"><div class="list-title">Ch. 112 &mdash; Focused row</div><div class="list-sub">3 days ago</div></div><div class="list-side">20 p</div></div>
+        <div class="list-item" data-f><div class="list-main"><div class="list-title">Ch. 111 &mdash; A title that is far too long to fit on one line here</div><div class="list-sub">1 week ago</div></div><div class="list-side">18 p</div></div>
+        <div class="list-item list-item-danger" data-f><div class="list-main"><div class="list-title">Remove downloads</div></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="empty panel"><svg class="state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <div class="state-title">Nothing here yet</div><p class="state-text">Search for a series to add it to your library.</p>
+        <div class="state-actions"><button class="btn btn-primary" data-f>Search</button></div></div>
+      <div style="height:var(--s4)"></div>
+      <div class="error panel"><svg class="state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
+        <div class="state-title">Can't reach the server</div><p class="state-text">Check that Jellyfin is running, then try again.</p>
+        <div class="state-actions"><button class="btn is-focused" data-f>Retry</button><button class="btn btn-ghost" data-f>Settings</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ---- overlays ---- -->
+<section class="sp-section">
+  <h2>Sheet, dialog, toast</h2>
+  <div class="sp-col">
+    <div>
+      <span class="sp-label">.sheet (side panel &ge;900px, bottom sheet below)</span>
+      <div class="demo-stage">
+        <div class="sheet-backdrop"></div>
+        <div class="sheet">
+          <div class="sheet-grab"></div>
+          <div class="sheet-head"><div class="sheet-title">Severance</div><div class="sheet-sub">S2:E4 &middot; Woe's Hollow</div></div>
+          <div class="sheet-body">
+            <div class="list-item is-focused" data-f><span class="icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><div class="list-main"><div class="list-title">Play from start</div></div></div>
+            <div class="list-item" data-f><div class="list-main"><div class="list-title">Mark as watched</div></div></div>
+            <div class="list-item" data-f><div class="list-main"><div class="list-title">Go to series</div></div></div>
+            <div class="list-item list-item-danger" data-f><div class="list-main"><div class="list-title">Delete file</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="sp-label">.dialog.dialog-danger &middot; .toast</span>
+      <div class="demo-stage">
+        <div class="sheet-backdrop dialog-backdrop"></div>
+        <div class="dialog dialog-danger">
+          <div class="dialog-title">Delete this file?</div>
+          <p class="dialog-text">Radarr removes it from disk. This can't be undone.</p>
+          <div class="dialog-actions"><button class="btn btn-ghost" data-f>Cancel</button><button class="btn btn-danger is-focused" data-f>Delete</button></div>
+        </div>
+        <div class="toast"><div class="toast-body">Added to library =&gt; Reading</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ---- reading ---- -->
+<section class="sp-section">
+  <h2>.reading-font (EPUB text, never Fira Code)</h2>
+  <p class="reading reading-font">It was a bright cold day in April, and the clocks were striking thirteen. &ldquo;Quotes&rdquo;, office and flourish use the book font&rsquo;s own ligatures; code ligatures never apply.</p>
+</section>
+
+<script>
+  // Swatches: read the live token values so they follow the accent switcher.
+  var TOKENS = ['--bg','--surface-1','--surface-2','--surface-3','--line','--glass','--glass-strong','--text','--text-2','--muted','--accent','--on-accent','--focus','--danger','--on-danger','--success','--warning'];
+  function renderSwatches() {
+    var cs = getComputedStyle(document.documentElement), html = '';
+    for (var i = 0; i < TOKENS.length; i++) {
+      html += '<div class="sw"><i style="background:var(' + TOKENS[i] + ')"></i><div><b class="no-liga">' + TOKENS[i] + '</b><span class="no-liga">' + cs.getPropertyValue(TOKENS[i]).trim() + '</span></div></div>';
+    }
+    document.getElementById('swatches').innerHTML = html;
+  }
+  var link = document.getElementById('accent');
+  link.addEventListener('load', renderSwatches);
+  var btns = document.querySelectorAll('[data-accent]');
+  function setAccent(name) {
+    link.href = '../src/accents/' + name + '.css';
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('is-current', btns[i].getAttribute('data-accent') === name);
+  }
+  for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function (e) { setAccent(e.currentTarget.getAttribute('data-accent')); });
+  var q = /[?&]accent=(\w+)/.exec(location.search);
+  if (q) setAccent(q[1]);
+  renderSwatches();
+  // ?tv=1 previews the TV ring and sizing.
+  if (/[?&]tv=1/.test(location.search)) document.documentElement.className += ' tv';
+</script>
+</body>
+</html>

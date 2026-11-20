@@ -1,0 +1,7 @@
+/* Terminal accent (amber). WCAG contrast: accent/bg 8.99:1, on-accent/accent 8.82:1, focus/bg 11.64:1. */
+:root {
+  --accent: #e9a53f;
+  --accent-rgb: 233, 165, 63;
+  --on-accent: #16120a;
+  --focus: #f6c26a;
+}
