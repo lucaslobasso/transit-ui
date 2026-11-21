@@ -10,7 +10,9 @@ After `node ../transit-ui/sync.mjs <app>` the files sit at `client/src/ui/transi
 |---|---|
 | `nav.css` | Rail at >=900px and always on `html.tv` (fixed left, `--rail-w` 8rem); bottom bar below 900px when not TV (fixed bottom, `--tabbar-h` 5rem plus the safe area). Sets `--nav-offset-left` / `--nav-offset-bottom` on `.app-shell`. Content helpers: `.app-main` (padded flow), `.app-stage` (fixed box for absolutely positioned screens), `.nav-bleed` (a child that runs under the rail). `.app-shell.nav-off` hides the nav and zeroes the offsets. |
 | `Nav.tsx` | `<Nav brand items footerItems current onSelect variant />`. Renders `<nav class="nav" data-f-shell data-f-group="nav">` with `<button class="nav-item" data-f data-fk="nav-<id>" tabIndex={-1} aria-current>` items. |
-| `focus-shell.ts` | Pure helpers each app's own `focus.ts` calls: shell candidates (a), group entry (b), return to the content (c). `shellMove()` does all three. |
+| `focus-shell.ts` | Pure helpers each app's own `focus.ts` calls: shell candidates (a), group entry (b), return to the content (c), along the group (d). `shellMove()` does all four. |
+| `keys-mode.ts` | Optional: `installKeysMode()` shows rings only after a key press and keeps clicks from focusing `[data-f]` (section 3). |
+| `extract-fonts.mjs` | Tizen: moves the fonts Vite inlined into app.css back out to files (section 3). |
 
 ### Nav API
 
@@ -35,8 +37,11 @@ Bar rule: at most 6 items visible on the bar (`items` + `footerItems`, minus `on
 Nav warns in dev when there are more. Labels are one line with ellipsis; keep them short
 (monospace): "Playing", not "Now playing".
 
-`markSvg`: import the synced asset as text, e.g. `import markSvg from '/mark.svg?raw'` (Vite),
-or inline the string. It is trusted build-time markup.
+`markSvg`: import the synced asset as text with a relative path, e.g. from `client/src/ui/app.tsx`:
+`import markSvg from '../../public/mark.svg?raw'`. Do not use `'/mark.svg?raw'`: Vite warns that
+files in `public/` should not be imported from the public root. `?raw` needs the
+`vite/client` types (`/// <reference types="vite/client" />`, usually in `vite-env.d.ts`).
+Or inline the string. It is trusted build-time markup.
 
 ### Behaviour every app implements in `onSelect`
 
@@ -61,13 +66,17 @@ moveTargets(from, candidates, dir) // {el, box}[]: a group outside `from` is one
                                    // group's box, only when it lies wholly on the dir side
 rememberMainFocus(el)              // remember the last content element (group items ignored)
 returnTarget(from, dir, scope?)    // leaving the group toward the remembered element -> it
+keepInGroup(from, next, dir, pickNext)  // (d) inside a group, moves along its axis stay in it
 shellMove(from, dir, scope, base, pickNext, root?)  // all of the above -> element or null
 ```
 
 Rules in practice: from anywhere in the content, Left (rail) or Down (bar) enters the nav on
 the current tab, even where no nav item is level with the focus; Up/Down along the content
 never slide into a side rail; Right out of the rail (Up out of the bar) returns to the element
-that had focus before; sheets/dialogs (scopes without `data-f-base`) still trap focus.
+that had focus before; inside the nav, Up/Down along the rail (Left/Right along the bar) move
+item to item and stop at the ends, even when a content element is nearer than the next item
+(0.1.1: Down from the last-but-one rail item used to jump into the content instead of reaching
+the footer item); sheets/dialogs (scopes without `data-f-base`) still trap focus.
 
 ## 2. The focus.ts patch (same in all three apps)
 
@@ -148,16 +157,77 @@ if (!inShell(document.activeElement as HTMLElement | null)) {
     for absolute screen stacks (all three apps), or `.app-main` (`padding-left` /
     `padding-bottom` with the same vars) for flow content;
   - toasts: base.css `.toast` already uses `left: var(--nav-offset-left)` and
-    `bottom: calc(var(--nav-offset-bottom) + var(--s6))`;
+    `bottom: calc(var(--nav-offset-bottom) + var(--player-h, 0px) + var(--s6))`;
   - fixed player bars (Station, a Terminal mini player): `left: var(--nav-offset-left);
-    bottom: var(--nav-offset-bottom); z-index: var(--z-player)`; then add the player bar's
-    height to the content's bottom padding.
+    bottom: var(--nav-offset-bottom); z-index: var(--z-player); height: var(--player-h)`, and
+    set `--player-h` on `.app-shell` while the bar shows (e.g.
+    `.app-shell.has-player { --player-h: 7.2rem }`). `.app-stage` / `.app-main` and `.toast` add
+    it to their bottom offset. Unset means 0px (it is read as `var(--player-h, 0px)` and never
+    defined by transit-ui, so the app's rule wins whatever the load order).
+- Overlays (sheets, dialogs, menus): `.app-stage` is `position: fixed`, which makes it its own
+  stacking context, so a sheet rendered *inside* a screen paints under the rail/bar and the
+  player bar whatever its own z-index. Preferred: render overlays as siblings of `.app-stage`
+  inside `.app-shell` (as in the markup above). Otherwise toggle `html.sheet-open` with
+  `classList` while any sheet/dialog is open; nav.css then lifts the stage to `--z-sheet`.
+- Sheet rows: `.sheet-body` has `--s1` vertical padding so the first/last row's ring is not
+  clipped; action sheets/menus use `<div class="list list-menu">` (no row dividers).
 - Full-screen routes (Terminal `player`/`trailer`, Line `reader`/`book`) set `.nav-off` on
   `.app-shell` while on top: the nav hides and both offsets become 0.
 - z-scale (tokens): rail/bar `--z-rail` 10, sticky headers 20, player bar 30, sheets 40,
   dialogs 50, toasts 60. Screens stay at `z-index: auto`.
 - The rail/bar layout is pure CSS (900px and `html.tv`), so `html.tv` must be set on Tizen
   **before first paint** and never clobbered: use `classList`, never `className =`.
+
+### Keys mode (optional, `src/keys-mode.ts`)
+
+base.css draws the ring on every `:focus`. With nothing else, a mouse click on a `tabIndex=-1`
+element shows a ring. `installKeysMode(root = document.documentElement, opts?)` is the shared
+version of what Line (`onPointer` / `onMouseDown`) and Station (`onMouse`) did locally:
+
+- adds `html.keys-mode` at once; an arrow / Enter / Tab keydown (by `key` or legacy `keyCode`)
+  adds `html.keys`; a mouse/pointer press removes it (all via `classList`);
+- a press blurs whatever holds focus unless the press is inside it (`blurOnPointer`, default true);
+- mousedown on a `[data-f]` element that is not an input/textarea/select is `preventDefault`-ed,
+  so a click never focuses it (`noFocusOnPress`, default true); `onPress(holder)` receives that
+  element (Station: `setPointerAnchor`);
+- on `html.tv` presses change nothing. Returns an uninstall function.
+
+CSS contract (backwards compatible): **without `html.keys-mode` nothing changes**, every `:focus`
+shows the ring as in 0.1.0. With `html.keys-mode` and neither `html.keys` nor `html.tv`, base.css
+flattens `--ring`, `--ring-danger` and `--focus-scale` (and the card/slider focus transforms), so
+the ring shows only after a key press. Fills (focused list row, primary button, nav item
+surface) stay. App CSS that uses `var(--ring)` follows automatically. `.is-focused` rings flatten
+too, so scripted focus needs `html.keys`.
+
+```ts
+import { installKeysMode } from './transit/src/keys-mode'
+installKeysMode()                                                          // Line, Terminal
+installKeysMode(document.documentElement, { onPress: setPointerAnchor })  // Station
+```
+
+### Tizen fonts (`extract-fonts.mjs`)
+
+Vite's library build (the Tizen bundle) inlines every font of `fonts.css` into `app.css` as
+base64 (woff2 + woff, 4 weights: ~500 KB parsed up front). The vendored
+`client/src/ui/transit/extract-fonts.mjs` moves them back out. Use it from
+`client/shells/tizen/assemble.mjs` in place of the local extraction code (Terminal `shipFonts` +
+`checkCssUrls`, Station's inline font block + url loop, Line's `extractFonts` + url loop):
+
+```js
+import { extractFonts } from '../../src/ui/transit/extract-fonts.mjs'
+const fonts = extractFonts(readFileSync(cssSrc, 'utf8'), { outDir: appDir, woff2Only: true })
+writeFileSync(join(appDir, 'app.css'), fonts.css)
+console.log(`fonts: ${fonts.files.join(', ')}`)
+// CLI equivalent: node src/ui/transit/extract-fonts.mjs dist-tizen/build/app.css dist-tizen/app --woff2-only
+```
+
+It writes `fonts/<vendored name>` (e.g. `FiraCode-400.woff2`; unknown fonts `font-<hash>.<ext>`)
+plus `fonts/OFL.txt`, rewrites the `url()`s relative to `app.css`, and throws when a font is
+still inlined or a relative/root-relative `url()` does not resolve inside `outDir`. Run it after
+copying any other assets into `outDir`. `woff2Only` drops the woff fallback from each
+`@font-face` that has a woff2: Chromium 63 reads woff2, so use it in all three apps (Line kept
+both before). Run the compat guard on `fonts.css` (the rewritten text). Checked against the
+current Tizen builds of all three apps: 4 woff2 + OFL.txt each, app.css 35-46 KB.
 
 ### Root sizing replacement
 
@@ -268,7 +338,8 @@ function tabOf(stack: Entry[]): string {
    and `.app-stage` gets `bottom: calc(var(--nav-offset-bottom) + <bar height>)` when a track
    is loaded. On phones the mini player sits directly above the tab bar.
 5. Replace the three `className =` writes with `classList.add/remove('keys')` and add
-   `classList.add('tv')` on Tizen.
+   `classList.add('tv')` on Tizen. Then call `installKeysMode(document.documentElement,
+   { onPress: setPointerAnchor })` and delete `onMouse` (keys mode, section 3).
 
 ## 6. Line (`line/client/src/ui/`)
 
@@ -311,6 +382,7 @@ const immersive = top.route.name === 'reader' || top.route.name === 'book'
 4. Toast: drop Line's `.toast` (`styles.css:361-362`) for base.css's (it already clears the
    bar and safe area via `--nav-offset-bottom`).
 5. Keep `classList.add('tv', 'keys')` on Tizen (`:463`); it already uses `classList`.
+6. Keys mode: `installKeysMode()` replaces `onPointer` / `onMouseDown` and their listeners.
 
 ## 7. Checklist per app
 
@@ -320,5 +392,9 @@ const immersive = top.route.name === 'reader' || top.route.name === 'book'
 - [ ] `focus.ts` patched (`focused`, `focusEl`, `move`), ScreenFrame root has `data-f-base`.
 - [ ] Old root `font-size` rules removed; `html.tv` set on Tizen with `classList`.
 - [ ] Full-screen routes set `.nav-off`.
+- [ ] Sheets/dialogs render outside `.app-stage` (or `html.sheet-open` is toggled).
+- [ ] A fixed player bar sets `--player-h` on `.app-shell`; no hand-written stage/toast offsets.
+- [ ] `installKeysMode()` called; local mouse/blur/`keys` handlers removed.
+- [ ] Tizen `assemble.mjs` uses `extract-fonts.mjs` with `woff2Only`.
 - [ ] Screenshots at 375x812, 820x1180, 1440x900, 1920x1080 + `html.tv` (rail, bar, focus on a
       nav item, Left from content, Right back).

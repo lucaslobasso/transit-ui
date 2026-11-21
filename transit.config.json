@@ -23,6 +23,10 @@
     {
       "from": "tools/verify.mjs",
       "to": "verify.mjs"
+    },
+    {
+      "from": "tools/extract-fonts.mjs",
+      "to": "extract-fonts.mjs"
     }
   ],
   "apps": {

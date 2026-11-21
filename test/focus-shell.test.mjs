@@ -3,7 +3,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  beyond, closestWith, entryTarget, forgetMainFocus, groupEntry, inReach, inShell, isBaseScope,
+  beyond, closestWith, entryTarget, forgetMainFocus, groupEntry, inReach, inShell, isBaseScope, keepInGroup,
   lastMainFocus, moveTargets, rememberMainFocus, returnTarget, shellCandidates, shellMove,
 } from '../src/focus-shell.ts'
 
@@ -261,4 +261,47 @@ test('bottom bar: Down enters on the current tab, Up returns', () => {
   rememberMainFocus(items[1])
   assert.equal(shellMove(tabs[0], 'up', screen, true, pickNext, doc), items[1])
   assert.equal(shellMove(tabs[0], 'right', screen, true, pickNext, doc), tabs[1])
+})
+
+
+// ---- (d) along the group ----------------------------------------------------------------------
+test('rail: Down from the last-but-one item reaches the footer item past a nearer card', () => {
+  const { doc, screen, cards, navItems } = page()
+  // card00 (140..300, 380..540) scores better than settings (720) from search (240..300).
+  assert.equal(pickNext(navItems.search.box, [cards[0].box, navItems.settings.box], 'down'), 0)
+  assert.equal(shellMove(navItems.search, 'down', screen, true, pickNext, doc), navItems.settings)
+  assert.equal(shellMove(navItems.settings, 'up', screen, true, pickNext, doc), navItems.search)
+})
+
+test('rail: Down from the last item returns null even with content below it', () => {
+  const { doc, screen, navItems } = page()
+  screen.add(f('low', b(140, 760, 160, 30)))
+  assert.equal(shellMove(navItems.settings, 'down', screen, true, pickNext, doc), null)
+  assert.equal(shellMove(navItems.home, 'up', screen, true, pickNext, doc), null)
+})
+
+test('rail: Right still leaves the rail for content that is not wholly beyond it', () => {
+  const { navItems } = page()
+  // A cinematic hero button that starts under the rail's right edge.
+  const under = f('under', b(60, 100, 200, 60))
+  assert.equal(keepInGroup(navItems.home, under, 'right', pickNext), under)
+  assert.equal(keepInGroup(navItems.home, under, 'down', pickNext), navItems.library)
+})
+
+test('bar: Left/Right along the bar stay in the bar', () => {
+  const doc = new El('document', {}, b(0, 0, 400, 800))
+  const bar = new El('nav', { 'data-f-shell': '', 'data-f-group': 'nav' }, b(0, 740, 400, 60))
+  const t0 = f('t0', b(0, 740, 80, 60), { 'aria-current': 'page' })
+  const t1 = f('t1', b(200, 740, 80, 60))
+  bar.add(t0, t1)
+  const screen = new El('screen', { 'data-f-base': '' }, b(0, 0, 400, 740))
+  // A floating button overlapping the bar's top edge, between the two tabs.
+  const fab = f('fab', b(90, 730, 40, 40))
+  screen.add(fab)
+  doc.add(screen, bar)
+  assert.equal(pickNext(t0.box, [fab.box, t1.box], 'right'), 0)
+  assert.equal(shellMove(t0, 'right', screen, true, pickNext, doc), t1)
+  assert.equal(shellMove(t1, 'left', screen, true, pickNext, doc), t0)
+  assert.equal(shellMove(t0, 'left', screen, true, pickNext, doc), null)
+  assert.equal(shellMove(t1, 'right', screen, true, pickNext, doc), null)
 })
