@@ -1,9 +1,33 @@
 {
   "dest": "client/src/ui/transit",
   "shared": [
-    { "from": "src", "to": "src", "exclude": ["accents/**", "**/*.md", "**/demo/**", "**/tools/**"] },
-    { "from": "fonts", "to": "fonts", "exclude": ["**/*.md", "demo/**", "tools/**"] },
-    { "from": "tools/verify.mjs", "to": "verify.mjs" }
+    {
+      "from": "src",
+      "to": "src",
+      "exclude": [
+        "accents/**",
+        "**/*.md",
+        "**/demo/**",
+        "**/tools/**"
+      ]
+    },
+    {
+      "from": "fonts",
+      "to": "fonts",
+      "exclude": [
+        "**/*.md",
+        "demo/**",
+        "tools/**"
+      ]
+    },
+    {
+      "from": "tools/verify.mjs",
+      "to": "verify.mjs"
+    },
+    {
+      "from": "tools/extract-fonts.mjs",
+      "to": "extract-fonts.mjs"
+    }
   ],
   "apps": {
     "terminal": {
@@ -11,12 +35,16 @@
       "accent": "src/accents/terminal.css",
       "assets": {
         "favicon.svg": "client/public/favicon.svg",
-        "mark.svg": "client/public/mark.svg",
+        "terminal.ico": "client/public/favicon.ico",
+        "mark.svg": [
+          "client/public/mark.svg",
+          "client/src/ui/transit/mark.svg"
+        ],
         "icon-192.png": "client/public/icons/icon-192.png",
         "icon-512.png": "client/public/icons/icon-512.png",
         "maskable-512.png": "client/public/icons/maskable-512.png",
         "apple-touch-icon.png": "client/public/icons/apple-touch-icon.png",
-        "icon.png": "client/shells/tizen/icon.png"
+        "tizen/icon.png": "client/shells/tizen/icon.png"
       }
     },
     "station": {
@@ -24,13 +52,19 @@
       "accent": "src/accents/station.css",
       "assets": {
         "favicon.svg": "client/public/favicon.svg",
-        "mark.svg": "client/public/mark.svg",
+        "station.ico": [
+          "windows/Station.Windows/station.ico",
+          "client/public/favicon.ico"
+        ],
+        "mark.svg": [
+          "client/public/mark.svg",
+          "client/src/ui/transit/mark.svg"
+        ],
         "icon-192.png": "client/public/icons/icon-192.png",
         "icon-512.png": "client/public/icons/icon-512.png",
         "maskable-512.png": "client/public/icons/maskable-512.png",
         "apple-touch-icon.png": "client/public/icons/apple-touch-icon.png",
-        "icon.png": "client/shells/tizen/icon.png",
-        "station.ico": "windows/Station.Windows/station.ico",
+        "tizen/icon.png": "client/shells/tizen/icon.png",
         "tray-*.png": "windows/Station.Windows/",
         "tray.ico": "windows/Station.Windows/tray.ico"
       }
@@ -40,17 +74,25 @@
       "accent": "src/accents/line.css",
       "assets": {
         "favicon.svg": "client/public/favicon.svg",
-        "mark.svg": "client/public/mark.svg",
+        "line.ico": [
+          "windows/Line.Windows/line.ico",
+          "client/public/favicon.ico"
+        ],
+        "mark.svg": [
+          "client/public/mark.svg",
+          "client/src/ui/transit/mark.svg"
+        ],
         "icon-192.png": "client/public/icons/icon-192.png",
         "icon-512.png": "client/public/icons/icon-512.png",
         "maskable-512.png": "client/public/icons/maskable-512.png",
         "apple-touch-icon.png": "client/public/icons/apple-touch-icon.png",
-        "icon.png": "client/shells/tizen/icon.png",
-        "line.ico": "windows/Line.Windows/line.ico",
+        "tizen/icon.png": "client/shells/tizen/icon.png",
         "tray-*.png": "windows/Line.Windows/",
         "tray.ico": "windows/Line.Windows/tray.ico"
       }
     }
   },
-  "packageScript": { "transit:verify": "node src/ui/transit/verify.mjs" }
+  "packageScript": {
+    "transit:verify": "node src/ui/transit/verify.mjs"
+  }
 }

@@ -94,11 +94,16 @@ function plan(cfg, appName, upstream, strict) {
   }
   const iconDir = join(upstream, 'appicons', appName);
   const iconFiles = existsSync(iconDir) ? readdirSync(iconDir).filter((e) => statSync(join(iconDir, e)).isFile()) : [];
-  for (const [pat, to] of Object.entries(app.assets ?? {})) {
-    const re = globToRe(pat);
-    const hits = iconFiles.filter((f) => re.test(f));
-    if (!hits.length) { miss(`appicons/${appName}/${pat}`, pat.includes('*') ? null : to); continue; }
-    for (const h of hits) add(join(iconDir, h), to.endsWith('/') ? to + h : to);
+  for (const [pat, dests] of Object.entries(app.assets ?? {})) {
+    // A pattern without '*' is a path relative to appicons/<app>/ (subfolders allowed, e.g. tizen/icon.png).
+    const hits = pat.includes('*')
+      ? iconFiles.filter((f) => globToRe(pat).test(f))
+      : (existsSync(join(iconDir, pat)) && statSync(join(iconDir, pat)).isFile() ? [pat] : []);
+    // A destination may be a string or an array (one source copied to several places).
+    for (const to of Array.isArray(dests) ? dests : [dests]) {
+      if (!hits.length) { miss(`appicons/${appName}/${pat}`, pat.includes('*') ? null : to); continue; }
+      for (const h of hits) add(join(iconDir, h), to.endsWith('/') ? to + posix.basename(h) : to);
+    }
   }
   if (strict && missing.length) throw new Error(`--strict: missing sources:\n  ${missing.join('\n  ')}`);
   return { entries, keep, warnings, ver };
@@ -106,7 +111,7 @@ function plan(cfg, appName, upstream, strict) {
 
 function syncApp(cfg, appName, upstream, opts, log) {
   const app = cfg.apps[appName];
-  const repo = resolve(upstream, app.repo ?? `../${appName}`);
+  const repo = opts.repo ?? resolve(upstream, app.repo ?? `../${appName}`);
   if (!existsSync(repo)) throw new Error(`repo for ${appName} not found: ${repo}`);
   const { entries, keep, warnings, ver } = plan(cfg, appName, upstream, opts.strict);
   warnings.forEach((w) => log(`[${appName}] warning: ${w}`));
@@ -182,6 +187,7 @@ export function main(argv, log = console.log) {
     else if (a === '--strict') opts.strict = true;
     else if (a === '--upstream') opts.upstream = resolve(argv[++i]);
     else if (a === '--config') opts.config = resolve(argv[++i]);
+    else if (a === '--repo') opts.repo = resolve(argv[++i]); // app repo override (e.g. a worktree); use with a single app
     else pos.push(a);
   }
   const cfgPath = opts.config ?? join(opts.upstream, 'transit.config.json');

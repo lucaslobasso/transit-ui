@@ -24,7 +24,7 @@ Each app: branch `transit-ui` in a worktree, draft PR, one commit per unit. tran
 - U0.4 sync.mjs / --check / verify + node:test — **sonnet**, P
 - U0.5 nav.css + Nav.tsx + focus patch reference (after U0.1) — **opus**
 
-**Phase 1 – integration (parallel across apps)** — T1 / S1 / L1 **opus**: vendor, token rename map, root sizing, shell Nav + focus patch, icons; Line rem ×1.5; Tizen `assemble.mjs` copies fonts/.
+**Phase 1 – integration (parallel across apps)** — T1 / S1 / L1 **opus**: vendor, token rename map, root sizing, shell Nav + focus patch, icons; Line rem ×1.5; Tizen `assemble.mjs` extracts the inlined fonts with the vendored `extract-fonts.mjs --woff2-only`.
 
 **Phase 2 – per-app (sonnet unless noted, parallel within app)**
 - Terminal: T2a player.css tokens + shared sheet/toast; T2b nav bugs (per-screen TopBar removed, no remount on current tab, consistent home nav, libraries loaded in shell, ring clipping, focusable avatar, Detail back button, Settings loading/error); T2c favicon/manifest/public/Tizen/Windows-free branding; T2d cinematic polish — **opus**.
@@ -39,4 +39,4 @@ Each app: branch `transit-ui` in a worktree, draft PR, one commit per unit. tran
 Per unit: `npm run typecheck`, `npm test`, `npm run build`, `npm run build:tizen`, `npm run transit:verify`, `node ../transit-ui/sync.mjs --check`; `lint-css.mjs`. Data: Terminal `?mock=1`; Station/Line against their Docker containers (already running in personal-arr; ask before any `compose up`/redeploy of the live stack). Headless only, no visible windows/audio, no real TV. Unit tests for focus.ts shell candidates and Line rescale.
 
 ## Risks
-woff/static font on Chromium 63 (no variable font); Tizen assemble must ship fonts; font weight budget ~600–800 KB; ligature misreads (`.no-liga`); monospace label overflow (Station "Now playing" → "Playing"); `env()` only behind `@supports` (CSS guard allow-list); hero legibility under translucent rail; correct Tizen icon size (generate several, check Samsung spec); focus.ts patch + Line rescale are regression hotspots.
+woff/static font on Chromium 63 (no variable font); Tizen assemble must ship fonts; font weight budget ~600–800 KB; ligature misreads (`.no-liga`); monospace label overflow (Station "Now playing" → "Playing"); `env()` only behind `@supports` (CSS guard allow-list); hero legibility under translucent rail; correct Tizen icon size (generate several, check Samsung spec); focus.ts patch + Line rescale are regression hotspots. Found in phase 1, fixed in 0.1.1: rail Up/Down could leave the rail for a nearer card (focus-shell rule d); the fixed `.app-stage` stacks in-screen sheets under the nav (render overlays outside it, or `html.sheet-open`); rings on mouse clicks (opt-in `keys-mode.ts`); three diverging font-extraction copies in the apps' assemble.mjs (shared `extract-fonts.mjs`); importing `/mark.svg?raw` from public/ (use a relative path).
