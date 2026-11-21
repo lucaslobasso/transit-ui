@@ -38,7 +38,7 @@ Nav warns in dev when there are more. Labels are one line with ellipsis; keep th
 (monospace): "Playing", not "Now playing".
 
 `markSvg`: import the synced asset as text with a relative path, e.g. from `client/src/ui/app.tsx`:
-`import markSvg from '../../public/mark.svg?raw'`. Do not use `'/mark.svg?raw'`: Vite warns that
+`import markSvg from './transit/mark.svg?raw'` (from `client/src/ui/`; sync vendors the mark next to the other transit files since 0.1.2). Do not use `'/mark.svg?raw'`: Vite warns that
 files in `public/` should not be imported from the public root. `?raw` needs the
 `vite/client` types (`/// <reference types="vite/client" />`, usually in `vite-env.d.ts`).
 Or inline the string. It is trusted build-time markup.

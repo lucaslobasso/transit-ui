@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 (2026-11-21)
+
+- **sync**: the brand mark is also vendored to `client/src/ui/transit/mark.svg`, so apps import it with
+  `import markSvg from './transit/mark.svg?raw'` instead of reaching into `public/` (Vite warned in dev).
+
 ## 0.1.1 (2026-11-21)
 
 Fixes reported by the Terminal, Station and Line integrations (phase 1). Re-sync with

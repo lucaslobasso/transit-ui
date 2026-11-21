@@ -36,7 +36,10 @@
       "assets": {
         "favicon.svg": "client/public/favicon.svg",
         "terminal.ico": "client/public/favicon.ico",
-        "mark.svg": "client/public/mark.svg",
+        "mark.svg": [
+          "client/public/mark.svg",
+          "client/src/ui/transit/mark.svg"
+        ],
         "icon-192.png": "client/public/icons/icon-192.png",
         "icon-512.png": "client/public/icons/icon-512.png",
         "maskable-512.png": "client/public/icons/maskable-512.png",
@@ -53,7 +56,10 @@
           "windows/Station.Windows/station.ico",
           "client/public/favicon.ico"
         ],
-        "mark.svg": "client/public/mark.svg",
+        "mark.svg": [
+          "client/public/mark.svg",
+          "client/src/ui/transit/mark.svg"
+        ],
         "icon-192.png": "client/public/icons/icon-192.png",
         "icon-512.png": "client/public/icons/icon-512.png",
         "maskable-512.png": "client/public/icons/maskable-512.png",
@@ -72,7 +78,10 @@
           "windows/Line.Windows/line.ico",
           "client/public/favicon.ico"
         ],
-        "mark.svg": "client/public/mark.svg",
+        "mark.svg": [
+          "client/public/mark.svg",
+          "client/src/ui/transit/mark.svg"
+        ],
         "icon-192.png": "client/public/icons/icon-192.png",
         "icon-512.png": "client/public/icons/icon-512.png",
         "maskable-512.png": "client/public/icons/maskable-512.png",
