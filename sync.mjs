@@ -144,7 +144,8 @@ function syncApp(cfg, appName, upstream, opts, log) {
     .map((f) => posixify(relative(repo, f)))
     .filter((r) => !(r in sorted) && basename(r) !== 'transit.json' && !stale.includes(r));
   for (const r of extra) problems.push(`extra     ${r}`);
-  const manifestStale = !existsSync(mpath) || readFileSync(mpath, 'utf8') !== manifestText;
+  // Compare without CR so a Windows autocrlf checkout of transit.json is not reported as drift.
+  const manifestStale = !existsSync(mpath) || readFileSync(mpath, 'utf8').replace(/\r\n/g, '\n') !== manifestText.replace(/\r\n/g, '\n');
 
   if (opts.check) {
     if (manifestStale && !problems.length) problems.push(`drifted   ${posixify(relative(repo, mpath))}`);
