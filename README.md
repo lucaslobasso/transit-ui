@@ -1,9 +1,13 @@
 # transit-ui
 
 Shared design system for the transit family: **Terminal** (video), **Station** (music) and **Line** (manga & books).
+**Dial** (macropad companion) uses the neutral base for its settings page.
 
 One neutral base (tokens, Fira Code with ligatures, components, nav, icons, app-icon family) plus one accent per app.
 Each app vendors a copy with `node sync.mjs <app>`; `node sync.mjs --check` fails on drift.
+An app entry in `transit.config.json` may set its own `dest` and `shared` (Dial: plain CSS + woff2 into
+`src/web/transit`, no build step); see docs/integration.md section 8. `src/themes/light.css` is an opt-in light
+token set (Dial only; the TV apps stay dark).
 
 Targets Tizen 5.0 (Chromium 63): no flex `gap`, `aspect-ratio`, `inset`, `clamp/min/max`, `:focus-visible`,
 `:is/:where/:has`, `backdrop-filter`, nesting; `env()` only inside `@supports`. Animate only transform/opacity. Size in rem.

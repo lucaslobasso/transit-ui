@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.3 (2026-11-21)
+
+Dial target. Terminal, Station and Line get the same files as in 0.1.2 (only the version in the
+generated headers and `transit.json` changes when they re-sync).
+
+- **sync**: an app entry may override the top-level `dest` and `shared`. Apps without the keys
+  are synced exactly as before. Used by `dial`: `src/web/transit/` in the Dial repo with
+  `src/{fonts,tokens,light,base,accent}.css` and `fonts/*.woff2` + `OFL.txt` (no .woff, no
+  verify.mjs, no TSX/TS, no nav.css).
+- **themes/light.css** (new, opt-in): light neutrals, following `prefers-color-scheme` unless
+  `<html data-theme="dark|light">` pins one; sets `color-scheme`. Excluded from the TV apps'
+  `shared` (`themes/**`).
+- **accents/dial.css** (new): violet `#a68bff` dark / `#6d4fe0` light, same selectors as the
+  light theme. Dial replaces it at runtime with the Windows accent.
+- specimen: `dial` accent chip and a `light` toggle (`?theme=light`).
+- tests: per-app dest/shared, the real config's file sets for the TV apps and Dial, light
+  blocks kept identical.
+
 ## 0.1.2 (2026-11-21)
 
 - **sync**: the brand mark is also vendored to `client/src/ui/transit/mark.svg`, so apps import it with
