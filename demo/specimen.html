@@ -7,6 +7,11 @@
 <link rel="stylesheet" href="../src/fonts.css">
 <link rel="stylesheet" href="../src/tokens.css">
 <link rel="stylesheet" id="accent" href="../src/accents/terminal.css">
+<link rel="stylesheet" href="../src/themes/light.css">
+<script>
+  // Dark unless ?theme=light (themes/light.css would otherwise follow a light system theme).
+  document.documentElement.setAttribute('data-theme', /[?&]theme=light/.test(location.search) ? 'light' : 'dark');
+</script>
 <link rel="stylesheet" href="../src/base.css">
 <style>
   /* Specimen layout only (not part of the system). */
@@ -51,6 +56,8 @@
   <button class="chip is-current" data-f data-accent="terminal">terminal</button>
   <button class="chip" data-f data-accent="station">station</button>
   <button class="chip" data-f data-accent="line">line</button>
+  <button class="chip" data-f data-accent="dial">dial</button>
+  <button class="chip" data-f id="themeBtn">light</button>
 </div>
 
 <h1>transit<span>-ui</span></h1>
@@ -261,6 +268,14 @@
   var q = /[?&]accent=(\w+)/.exec(location.search);
   if (q) setAccent(q[1]);
   renderSwatches();
+  // Light theme (opt-in, Dial only so far): accents without a light block keep their dark values.
+  var themeBtn = document.getElementById('themeBtn');
+  function syncTheme() { themeBtn.classList.toggle('is-current', document.documentElement.getAttribute('data-theme') === 'light'); renderSwatches(); }
+  themeBtn.addEventListener('click', function () {
+    document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    syncTheme();
+  });
+  syncTheme();
   // ?tv=1 previews the TV ring and sizing.
   if (/[?&]tv=1/.test(location.search)) document.documentElement.className += ' tv';
 </script>

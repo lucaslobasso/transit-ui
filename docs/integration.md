@@ -398,3 +398,48 @@ const immersive = top.route.name === 'reader' || top.route.name === 'book'
 - [ ] Tizen `assemble.mjs` uses `extract-fonts.mjs` with `woff2Only`.
 - [ ] Screenshots at 375x812, 820x1180, 1440x900, 1920x1080 + `html.tv` (rail, bar, focus on a
       nav item, Left from content, Right back).
+
+## 8. Dial (plain-HTML settings page)
+
+Dial (`lucaslobasso/dial`) is a Native AOT tray app; its settings page is one embedded
+`src/web/index.html` served by `src/Server.cs` from embedded resources. No Vite, no Preact, no TV,
+no d-pad. It uses the neutral base only: tokens, Fira Code with ligatures and base.css components.
+Not nav.css, Nav.tsx, Icon.tsx, focus-shell.ts or keys-mode.ts, and not the app-icon family.
+
+Config (`apps.dial` in `transit.config.json`) overrides `dest` and `shared`:
+
+| Vendored to `src/web/transit/` | From |
+|---|---|
+| `src/fonts.css`, `src/tokens.css`, `src/base.css` | `src/` |
+| `src/light.css` | `src/themes/light.css` (opt-in light neutrals) |
+| `src/accent.css` | `src/accents/dial.css` |
+| `fonts/FiraCode-{400,500,600,700}.woff2`, `fonts/OFL.txt` | `fonts/` (no `.woff`) |
+| `transit.json` | hashes, as for the other apps (no `verify.mjs`: Dial has no node toolchain) |
+
+```sh
+node ../transit-ui/sync.mjs dial            # from the dial repo's parent layout (siblings)
+node sync.mjs dial --repo <dial worktree>   # from transit-ui, into a worktree
+node sync.mjs dial --check --repo <dial>    # drift check
+```
+
+Load order in `index.html` (relative URLs, so the page also renders from a file):
+`transit/src/fonts.css`, `tokens.css`, `accent.css`, `light.css`, `base.css`, then Dial's own
+`<style>`. Server.cs embeds `web/transit/**` and serves a fixed whitelist of those paths.
+
+- **Root size**: tokens.css scales `html` with the viewport (TV basis). Dial is a desktop window,
+  so it pins `html { font-size: 11px }` after tokens.css; every token is in rem and follows.
+- **Light theme**: `light.css` swaps the neutrals under
+  `@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) }` and
+  `:root[data-theme=light]`, and sets `color-scheme`. `accents/dial.css` carries the light
+  accent under the same two selectors. Write unquoted attribute values (`[data-theme=dark]`):
+  lint-css blanks strings, so a quoted value inside `:not()` reads as a complex selector.
+- **Runtime accent**: Dial sets `--accent` / `--on-accent` inline as `light-dark(light, dark)`
+  from `/api/status` and the SSE `accent` event; the static violet in `accent.css` is only the
+  fallback. Dial derives `--focus` and `--accent-rgb` from the runtime values in its own CSS.
+- **Focus**: base.css shows focus with `:focus` (TV: the app moves focus). On a mouse page
+  that leaves a clicked button accent-filled, so Dial resets the focus fill for
+  `:focus:not(:focus-visible)` in its own CSS (Dial targets Edge only; the Chromium 63 rules do
+  not apply to its own CSS).
+- **Class clashes**: base.css owns `.card`, `.empty`, `.toast`, `.chips`, `.btn`; Dial's own panel,
+  empty box and toast classes use other names, and its buttons use base `.btn` with the
+  `btn-primary` / `btn-ghost` / `btn-danger` / `btn-sm` / `btn-icon` variants.

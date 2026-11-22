@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Vendors transit-ui into the app repos.
-//   node sync.mjs <terminal|station|line|all> [--check] [--dry-run] [--strict]
-//                 [--upstream <dir>] [--config <file>]
+//   node sync.mjs <terminal|station|line|dial|all> [--check] [--dry-run] [--strict]
+//                 [--upstream <dir>] [--config <file>] [--repo <dir>]
 // Zero dependencies. Config: transit.config.json. See PLAN.md.
+// An app may override the top-level `dest` and `shared` (e.g. Dial, a plain-HTML page with no
+// build step: its own folder and only tokens/fonts/base CSS + woff2). Apps without the override
+// get exactly the top-level ones.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, basename, sep, posix } from 'node:path';
@@ -57,7 +60,7 @@ function header(file, app, ver) {
 function plan(cfg, appName, upstream, strict) {
   const app = cfg.apps[appName];
   const ver = version(upstream);
-  const dest = cfg.dest;
+  const dest = destOf(cfg, app);
   const entries = new Map();
   const keep = new Set();
   const warnings = [];
@@ -76,7 +79,7 @@ function plan(cfg, appName, upstream, strict) {
     if (destRel) keep.add(posix.normalize(destRel));
   };
 
-  for (const s of cfg.shared) {
+  for (const s of app.shared ?? cfg.shared) {
     const from = join(upstream, s.from);
     if (!existsSync(from)) { miss(s.from, s.to && posix.join(dest, s.to)); continue; }
     if (statSync(from).isFile()) { add(from, posix.join(dest, s.to)); continue; }
@@ -109,6 +112,9 @@ function plan(cfg, appName, upstream, strict) {
   return { entries, keep, warnings, ver };
 }
 
+// Per-app `dest` / `shared` override the top-level ones.
+const destOf = (cfg, app) => app.dest ?? cfg.dest;
+
 function syncApp(cfg, appName, upstream, opts, log) {
   const app = cfg.apps[appName];
   const repo = opts.repo ?? resolve(upstream, app.repo ?? `../${appName}`);
@@ -116,7 +122,7 @@ function syncApp(cfg, appName, upstream, opts, log) {
   const { entries, keep, warnings, ver } = plan(cfg, appName, upstream, opts.strict);
   warnings.forEach((w) => log(`[${appName}] warning: ${w}`));
 
-  const tdir = join(repo, cfg.dest);
+  const tdir = join(repo, destOf(cfg, app));
   const mpath = join(tdir, 'transit.json');
   let old = { files: {} };
   try { old = JSON.parse(readFileSync(mpath, 'utf8')); } catch { /* first sync */ }

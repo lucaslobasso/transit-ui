@@ -6,6 +6,7 @@
       "to": "src",
       "exclude": [
         "accents/**",
+        "themes/**",
         "**/*.md",
         "**/demo/**",
         "**/tools/**"
@@ -90,6 +91,39 @@
         "tray-*.png": "windows/Line.Windows/",
         "tray.ico": "windows/Line.Windows/tray.ico"
       }
+    },
+    "dial": {
+      "repo": "../dial",
+      "dest": "src/web/transit",
+      "shared": [
+        {
+          "from": "src/fonts.css",
+          "to": "src/fonts.css"
+        },
+        {
+          "from": "src/tokens.css",
+          "to": "src/tokens.css"
+        },
+        {
+          "from": "src/themes/light.css",
+          "to": "src/light.css"
+        },
+        {
+          "from": "src/base.css",
+          "to": "src/base.css"
+        },
+        {
+          "from": "fonts",
+          "to": "fonts",
+          "exclude": [
+            "*.woff",
+            "**/*.md",
+            "demo/**",
+            "tools/**"
+          ]
+        }
+      ],
+      "accent": "src/accents/dial.css"
     }
   },
   "packageScript": {
