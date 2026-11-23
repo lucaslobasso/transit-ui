@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.0 (2026-11-22)
+
+Shared TV shell: Terminal's self-updating Tizen loader, update UI and remote log, made generic.
+Opt-in per app (`"use": ["tvshell"]`); Terminal adopts it, Station and Line get no new files
+until they opt in (only the version in headers and `transit.json` changes when they re-sync).
+See docs/integration.md section 9.
+
+- **src/shell/** (new, excluded from the default `shared` set): `shell.ts` (app config via
+  `defineTransitApp` / `window.__transitApp`, loader lookup with the legacy `__<id>Shell`
+  fallback, manifest + update decision + install), `update.tsx` (`createUpdateUi(deps)`:
+  UpdateHost, TvAppPanel, checkForUpdates), `remote-log.ts` (token header and storage prefix from
+  the app config; redacts any `X-<Name>-Token`).
+- **tizen/** (new): `boot.js` (ES5 loader; names from `window.__transitApp`; exposes
+  `__transitShell` and `__<id>Shell`; SHELL_VERSION 1), `assemble-shell.mjs` (version stamp,
+  index.html injection, `/tv/` bundle + manifest, boot.js ES5 guard), `wgt.mjs` (name from
+  `client/src/app-config.json`).
+- **sync**: named `sets` an app opts into with `use`; a shared `to` starting with `/` targets a
+  repo-relative path outside `dest` (checked by `--check` and verify.mjs like the rest).
+- tests: shell, remote log, boot loader (fake window: globals, IndexedDB name, state key),
+  assemble-shell, sync sets.
+
 ## 0.1.3 (2026-11-21)
 
 Dial target. Terminal, Station and Line get the same files as in 0.1.2 (only the version in the

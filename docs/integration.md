@@ -443,3 +443,161 @@ Load order in `index.html` (relative URLs, so the page also renders from a file)
 - **Class clashes**: base.css owns `.card`, `.empty`, `.toast`, `.chips`, `.btn`; Dial's own panel,
   empty box and toast classes use other names, and its buttons use base `.btn` with the
   `btn-primary` / `btn-ghost` / `btn-danger` / `btn-sm` / `btn-icon` variants.
+
+## 9. TV shell: self-update + remote log (0.2.0)
+
+The TV app (Tizen `.wgt`) is a thin loader plus a bundled UI; the UI updates itself from the
+app server's `/tv/` and sends its own diagnostics to `POST /api/log`. Terminal built this first;
+since 0.2.0 the generic pieces live here and an app opts in with `"use": ["tvshell"]` in its
+`transit.config.json` entry (Terminal only so far; Station/Tube and Line add it when they adopt).
+
+| transit-ui | Vendored to | Role |
+|---|---|---|
+| `src/shell/shell.ts` | `client/src/ui/transit/src/shell/` | app config (`defineTransitApp`), loader lookup (`shellInfo`, `markReady`), manifest parsing, update decision, download + verify + install |
+| `src/shell/update.tsx` | same | `createUpdateUi(deps)` returns `{ UpdateHost, TvAppPanel, checkForUpdates }` |
+| `src/shell/remote-log.ts` | same | `installRemoteLog`, `configureRemoteLog`, `rlog`, `flushRemoteLog`, `redact` |
+| `tizen/boot.js` | `client/shells/tizen/boot.js` | the ES5 loader (`SHELL_VERSION`) |
+| `tizen/assemble-shell.mjs` | `client/shells/tizen/assemble-shell.mjs` | `assembleShell()` + helpers for the app's `assemble.mjs` |
+| `tizen/wgt.mjs` | `client/shells/tizen/wgt.mjs` | unsigned `.wgt` for Apps2Samsung (`npm run wgt`) |
+
+sync.mjs: named sets (`sets.tvshell`) are appended to an app's shared entries when the app lists
+them in `use`; a `to` starting with `/` is relative to the app repo root instead of `dest`.
+`--check` and the app's `verify.mjs` cover those files like any other (hashes in `transit.json`).
+The generated header is a plain `//` comment, so boot.js stays inside its ES5 guard. Into a
+worktree: `node sync.mjs <app> --repo <app worktree>` (the default is the sibling `../<app>`).
+
+### One config per app
+
+`client/src/app-config.json` (read by assemble and wgt.mjs at build time, imported by the UI):
+
+```json
+{ "id": "terminal", "name": "Terminal", "storagePrefix": "terminal.",
+  "tokenHeader": "X-Terminal-Token", "dbName": "terminal-ui", "stateKey": "terminal.shell",
+  "wgtName": "Terminal.wgt" }
+```
+
+- `id`: lowercase letters/digits; legacy globals (`__<id>Shell`), sourceURL names. Defaults derive
+  from it: `storagePrefix` `<id>.`, `dbName` `<id>-ui`, `stateKey` `<id>.shell`, `wgtName` `<name>.wgt`.
+- `name`: "<name> server" in messages, "Reinstall <name> with Apps2Samsung".
+- `tokenHeader`: header carrying the session token on `POST /api/log` (`null`: none, and remote
+  logging then runs without a token).
+- `dbName` / `stateKey`: where the loader keeps the cached UIs and its rollback state. **Never
+  change them once a TV has the app installed**: the TV would lose its cached UI and state.
+
+`client/src/app-config.ts` registers it (needs `"resolveJsonModule": true` in tsconfig):
+
+```ts
+import config from './app-config.json'
+import { defineTransitApp } from './ui/transit/src/shell/shell'
+export const APP = defineTransitApp(config)   // also sets window.__transitApp
+```
+
+and `main.tsx` imports `'./app-config'` **first**, before anything that logs or reads the shell.
+
+### Globals and compatibility
+
+| Global | Set by | Read by |
+|---|---|---|
+| `window.__transitApp` | index.html (assemble) on the TV; `defineTransitApp()` everywhere | boot.js (`id`, `dbName`, `stateKey`); shell.ts, remote-log.ts, update.tsx |
+| `window.__transitBundle` | index.html (assemble): `{ version, built, shellMin, fonts }` | boot.js |
+| `window.__transitShell` | boot.js | shell.ts `shellInfo()` |
+| `window.__<id>Shell`, `window.__<id>Bundle` | old app-specific loaders (Terminal before 0.2.0); the shared boot.js sets `__<id>Shell` too | `shellInfo()` falls back to `__<id>Shell`; boot.js falls back to `__<id>Bundle` |
+
+Why: a TV installed before an app adopted the shared shell keeps its old boot.js (only a
+reinstall replaces it), and that loader starts the new UI code from its cache. The new UI must
+therefore find the loader under the old global, and the new loader must read the same IndexedDB
+and state key, so a later reinstall keeps the cache. The loader API (`ShellInfo` in shell.ts:
+`shell, bundled, source, version, built, rolledBack, bad, ready(), install(rec), clear()`) and
+the manifest format are unchanged from Terminal's shell 1, so `SHELL_VERSION` stays 1 and no
+installed Terminal TV needs a reinstall. Checked headlessly: old Terminal boot.js + new UI code
+(update, Settings panel, next update, rollback, remote log) and new boot.js over the old profile.
+
+`SHELL_VERSION` (in `tizen/boot.js`) is shared by all apps: bump it when the loader API changes
+(and then raise `SHELL_MIN` in the apps that need it), or when an app's `index.html`/`config.xml`
+change requires a reinstall. `SHELL_MIN` stays per app, in its `assemble.mjs`.
+
+### Adopting it in an app
+
+1. `transit.config.json`: add `"use": ["tvshell"]` to the app entry; `node sync.mjs <app>`
+   (or `--repo <worktree>`). Delete the app's own copies of the vendored files.
+2. Add `client/src/app-config.json` + `app-config.ts` (above), `"resolveJsonModule": true`, and
+   `import './app-config'` as the first import of `main.tsx`.
+3. `client/shells/tizen/index.html`: classic scripts only, in this order:
+
+   ```html
+   <div id="app"></div>
+   <script src="$WEBAPIS/webapis/webapis.js"></script>
+   <!--BUNDLE-->
+   <script src="boot.js"></script>
+   ```
+
+   (assemble replaces `<!--BUNDLE-->` with `window.__transitApp` / `window.__transitBundle`). The
+   page must not load `app.js`/`app.css` itself: boot.js does.
+4. `client/shells/tizen/assemble.mjs`, after the Vite library build and font extraction:
+
+   ```js
+   import { assembleShell, compatGuard, readAppConfig } from './assemble-shell.mjs'
+   const SHELL_MIN = 1
+   // copy config.xml + icon.png + app.js into appDir, extractFonts -> appDir/app.css, then:
+   const shell = assembleShell({
+     shellDir: here, appDir, tvDir: join(root, 'dist-tizen', 'tv'),
+     app: readAppConfig(join(root, 'src', 'app-config.json')),
+     jsBuf: readFileSync(jsSrc), cssBuf: Buffer.from(fonts.css, 'utf8'),
+     shellMin: SHELL_MIN, jsForbidden: JS_FORBIDDEN,
+   })
+   // fail the build on [...appJsErrors, ...cssErrors, ...shell.errors]
+   ```
+
+   It copies boot.js, writes index.html and `dist-tizen/tv/{app.js, app.css, manifest.json}`
+   (`{ version, built, shellMin, files: [{ name, size, sha256 }], fonts }`; version = first 12
+   hex of sha256(js + "\n" + css), built = `SOURCE_DATE_EPOCH` or now) and returns
+   `{ version, built, shellVersion, fonts, manifest, errors }` (errors: boot.js ES5 guard,
+   `SHELL_MIN` above `SHELL_VERSION`). `package.json`:
+   `"wgt": "npm run build:tizen && node shells/tizen/wgt.mjs"`.
+5. Boot: call `markReady()` (shell.ts) once the first screen rendered, or a cached UI is rolled
+   back after 10 s.
+6. Update UI: the app's `ui/update.tsx`
+
+   ```ts
+   import { createUpdateUi } from './transit/src/shell/update'
+   export const { UpdateHost, TvAppPanel, checkForUpdates } = createUpdateUi({
+     useToast: () => useApp().toast,                       // a hook returning (text) => void
+     useKeys: (h, active) => useKeys((a) => h(a), active), // h('back') is true when consumed
+     pushScope: (el) => pushScope(el), popScope: (el) => popScope(el),
+     focusFirst: () => focusFirst(), focusEl: (el) => focusEl(el),
+   })
+   ```
+
+   Use wrappers (not the bare functions) when `app.tsx` imports this module back. Mount
+   `<UpdateHost serverUrl={serverUrl || ''} hold={videoPlaying} />` once next to the toast, and
+   `<TvAppPanel noServerText="..." />` in Settings (renders nothing outside the TV app). Markup:
+   base.css `.dialog`, `.sheet-backdrop`, `.btn`, plus the app's `.sheet-layer`, `.panel`,
+   `.panel-title`, `.setting`, `.setting-label`, `.setting-name`, `.setting-hint`,
+   `.setting-control`, `.list-empty` (Terminal's Settings classes: copy them if missing).
+7. Remote log: `installRemoteLog()` early in `main.tsx` (after the app-config import), then
+   `configureRemoteLog(serverUrl | null, token, deviceName, isTizen)` whenever the connection
+   changes; `rlog(tag, msg, level)` anywhere; `flushRemoteLog()` before leaving a heavy screen.
+   On in a browser with `?debugLog=1` (remembered as `<storagePrefix>debugLog`).
+8. Server (copy from Terminal, rename the namespace and JSON context):
+   - `server/Terminal.Server/RemoteLog.cs`: `RemoteLog` (singleton,
+     `AddSingleton(_ => new RemoteLog())`) + `MapRemoteLog()` on the authenticated group
+     (`authed.MapRemoteLog()`); lines go to stdout as `tvlog ...` (at most 50 entries per POST,
+     sizes capped). Its tests are in `Terminal.Server.Tests`. The auth filter must accept the
+     app's `tokenHeader`.
+   - Static files: serve `/tv/` with `Cache-Control: no-cache` and CORS `*` (the TV runs from
+     `file://`), and keep `/tv` out of the SPA fallback (Terminal `Program.cs`: the
+     `OnPrepareResponse` block and the fallback's `StartsWithSegments("/tv")`).
+   - Dockerfile: the web stage runs `npm run transit:verify && npm run build && npm run build:tizen`;
+     the final stage `COPY --from=web /src/client/dist-tizen/tv ./wwwroot/tv`.
+9. README: a "Samsung TV" section from Terminal's template: **Install (first time)** (Developer
+   Mode, `npm run wgt`, Apps2Samsung with a custom `.wgt` and its default certificate, connect),
+   **Updates** (loader + bundled UI; "Update available" after a server deploy; Settings > TV app;
+   reinstall only on "A new TV app is needed"), **Troubleshooting** (`docker logs <app> | grep
+   tvlog`, rollback, Use bundled version), "not tried on a real TV yet". Plus the
+   `client/shells/tizen/README.md` "Updates" section.
+10. Checks: `npm run typecheck && npm test && npm run build && npm run build:tizen &&
+    npm run transit:verify && npm run wgt`, `node ../transit-ui/sync.mjs <app> --check`.
+
+Tests live here (`test/shell.test.mjs`, `remote-log.test.mjs`, `boot.test.mjs`,
+`assemble-shell.test.mjs`, the `use` / `/` cases in `sync.test.mjs`); an app keeps a small test
+pinning its `app-config.json` names (Terminal: `src/app-config.test.ts`).
