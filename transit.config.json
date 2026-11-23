@@ -7,6 +7,7 @@
       "exclude": [
         "accents/**",
         "themes/**",
+        "shell/**",
         "**/*.md",
         "**/demo/**",
         "**/tools/**"
@@ -30,9 +31,35 @@
       "to": "extract-fonts.mjs"
     }
   ],
+  "sets": {
+    "tvshell": [
+      {
+        "from": "src/shell",
+        "to": "src/shell",
+        "exclude": [
+          "**/*.md"
+        ]
+      },
+      {
+        "from": "tizen/boot.js",
+        "to": "/client/shells/tizen/boot.js"
+      },
+      {
+        "from": "tizen/wgt.mjs",
+        "to": "/client/shells/tizen/wgt.mjs"
+      },
+      {
+        "from": "tizen/assemble-shell.mjs",
+        "to": "/client/shells/tizen/assemble-shell.mjs"
+      }
+    ]
+  },
   "apps": {
     "terminal": {
       "repo": "../terminal",
+      "use": [
+        "tvshell"
+      ],
       "accent": "src/accents/terminal.css",
       "assets": {
         "favicon.svg": "client/public/favicon.svg",

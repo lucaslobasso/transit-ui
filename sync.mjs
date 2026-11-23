@@ -6,6 +6,9 @@
 // An app may override the top-level `dest` and `shared` (e.g. Dial, a plain-HTML page with no
 // build step: its own folder and only tokens/fonts/base CSS + woff2). Apps without the override
 // get exactly the top-level ones.
+// An app may also opt into named extra sets (`use: ["tvshell"]` -> top-level `sets.tvshell`),
+// appended to its shared entries. In any shared entry a `to` starting with "/" is relative to
+// the app repo root instead of `dest` (e.g. the TV shell's boot.js -> /client/shells/tizen/).
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, basename, sep, posix } from 'node:path';
@@ -79,15 +82,16 @@ function plan(cfg, appName, upstream, strict) {
     if (destRel) keep.add(posix.normalize(destRel));
   };
 
-  for (const s of app.shared ?? cfg.shared) {
+  for (const s of sharedOf(cfg, app, appName)) {
     const from = join(upstream, s.from);
-    if (!existsSync(from)) { miss(s.from, s.to && posix.join(dest, s.to)); continue; }
-    if (statSync(from).isFile()) { add(from, posix.join(dest, s.to)); continue; }
+    const to = targetOf(dest, s.to);
+    if (!existsSync(from)) { miss(s.from, s.to && to); continue; }
+    if (statSync(from).isFile()) { add(from, to); continue; }
     const ex = (s.exclude ?? []).map(globToRe);
     for (const f of walk(from)) {
       const rel = posixify(relative(from, f));
       if (ex.some((r) => r.test(rel))) continue;
-      add(f, posix.join(dest, s.to, rel));
+      add(f, posix.join(to, rel));
     }
   }
   if (app.accent) {
@@ -114,6 +118,28 @@ function plan(cfg, appName, upstream, strict) {
 
 // Per-app `dest` / `shared` override the top-level ones.
 const destOf = (cfg, app) => app.dest ?? cfg.dest;
+
+// The app's shared entries plus the named sets it opts into (`use`).
+export function sharedOf(cfg, app, appName = '?') {
+  const out = [...(app.shared ?? cfg.shared ?? [])];
+  for (const name of app.use ?? []) {
+    const set = cfg.sets?.[name];
+    if (!Array.isArray(set)) throw new Error(`${appName}: unknown set "${name}" in use`);
+    out.push(...set);
+  }
+  return out;
+}
+
+// Repo-relative destination of a shared entry: "/x/y" is relative to the repo root, else to dest.
+export function targetOf(dest, to) {
+  const t = to ?? '';
+  if (t.startsWith('/')) {
+    const r = posix.normalize(t.slice(1));
+    if (!r || r === '.' || r.startsWith('..')) throw new Error(`bad repo-relative target: ${t}`);
+    return r;
+  }
+  return posix.join(dest, t);
+}
 
 function syncApp(cfg, appName, upstream, opts, log) {
   const app = cfg.apps[appName];

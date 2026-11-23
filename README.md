@@ -8,6 +8,8 @@ Each app vendors a copy with `node sync.mjs <app>`; `node sync.mjs --check` fail
 An app entry in `transit.config.json` may set its own `dest` and `shared` (Dial: plain CSS + woff2 into
 `src/web/transit`, no build step); see docs/integration.md section 8. `src/themes/light.css` is an opt-in light
 token set (Dial only; the TV apps stay dark).
+The TV apps can opt into the shared Tizen shell (self-updating loader, update UI, remote log: `src/shell/`,
+`tizen/`) with `"use": ["tvshell"]`; see docs/integration.md section 9.
 
 Targets Tizen 5.0 (Chromium 63): no flex `gap`, `aspect-ratio`, `inset`, `clamp/min/max`, `:focus-visible`,
 `:is/:where/:has`, `backdrop-filter`, nesting; `env()` only inside `@supports`. Animate only transform/opacity. Size in rem.
