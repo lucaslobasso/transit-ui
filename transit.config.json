@@ -99,6 +99,9 @@
     },
     "line": {
       "repo": "../line",
+      "use": [
+        "tvshell"
+      ],
       "accent": "src/accents/line.css",
       "assets": {
         "favicon.svg": "client/public/favicon.svg",
