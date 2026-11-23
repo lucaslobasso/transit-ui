@@ -172,7 +172,7 @@ test('per-app dest and shared override the top-level ones; other apps are unchan
   done(f);
 });
 
-// The real config: Terminal / Station / Line get the same file set as before the Dial target,
+// The real config: Terminal / Tube / Line get the same file set as before the Dial target,
 // and Dial gets only the plain-CSS set.
 function realPlan(app) {
   const repo = mkdtempSync(join(tmpdir(), 'transit-real-'));
@@ -183,7 +183,7 @@ function realPlan(app) {
 }
 
 test('real config: tv apps never get the light theme or other accents', () => {
-  for (const app of ['terminal', 'station', 'line']) {
+  for (const app of ['terminal', 'tube', 'line']) {
     const files = realPlan(app);
     assert.ok(files.includes('client/src/ui/transit/src/base.css'), app);
     assert.ok(files.includes('client/src/ui/transit/src/accent.css'), app);
@@ -241,13 +241,13 @@ test('use: named sets are appended; "/" targets land relative to the repo root',
   done(f);
 });
 
-test('real config: terminal gets the TV shell; station and line do not (yet)', () => {
-  const t = realPlan('terminal');
+test('real config: terminal, line and tube get the TV shell; dial does not', () => {
+  for (const app of ['terminal', 'line', 'tube']) {
+  const t = realPlan(app);
   for (const p of ['client/src/ui/transit/src/shell/shell.ts', 'client/src/ui/transit/src/shell/remote-log.ts',
     'client/src/ui/transit/src/shell/update.tsx', 'client/shells/tizen/boot.js', 'client/shells/tizen/wgt.mjs',
-    'client/shells/tizen/assemble-shell.mjs']) assert.ok(t.includes(p), p);
-  for (const app of ['station', 'line']) {
-    const files = realPlan(app);
-    assert.ok(!files.some((p) => p.includes('/shell/') || /^client\/shells\/tizen\/(boot\.js|wgt\.mjs|assemble-shell\.mjs)$/.test(p)), app);
+    'client/shells/tizen/assemble-shell.mjs']) assert.ok(t.includes(p), app + ' ' + p);
   }
+  const d = realPlan('dial');
+  assert.ok(!d.some((p) => p.includes('/shell/') || p.includes('boot.js')));
 });

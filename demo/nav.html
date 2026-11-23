@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../src/nav.css">
 <style>
   /* Demo page content only (not part of the system). The nav markup below is exactly what
-     Nav.tsx renders. Query: ?accent=terminal|station|line  ?tv=1  ?focus=<item id>|none
+     Nav.tsx renders. Query: ?accent=terminal|tube|line  ?tv=1  ?focus=<item id>|none
      ?current=<item id>  ?toast=0 */
   .demo-page { padding: var(--s6) var(--pad) var(--s7); }
   .demo-head { display: flex; align-items: center; margin: 0 0 var(--s5); }
@@ -51,7 +51,7 @@
 (function () {
   var MARKS = {
     terminal: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="122 116 280 280"><polygon points="152 188.92 152 301.25 249.77 245.08" fill="currentColor" stroke="currentColor" stroke-width="60" stroke-linejoin="round"/><g opacity="0.55"><polyline points="312 331.08 380 331.08" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></g></svg>',
-    station: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="126 126 260 260"><polyline points="148 271 148 351" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><polyline points="292 217 292 351" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><polyline points="364 297 364 351" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><g opacity="0.55"><polyline points="220 161 220 351" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></g></svg>',
+    tube: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="126 126 260 260"><polyline points="148 271 148 351" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><polyline points="292 217 292 351" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><polyline points="364 297 364 351" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><g opacity="0.55"><polyline points="220 161 220 351" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/></g></svg>',
     line: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="112 112 288 288"><polyline points="134 189 270 189" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><polyline points="134 269 270 269" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><polyline points="134 349 378 349" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><g opacity="0.55"><polygon points="328 151 372 151 372 242.02 328 280.84" fill="currentColor" stroke="currentColor" stroke-width="20" stroke-linejoin="round"/><polygon points="332 151 376 151 376 280.84 332 242.02" fill="currentColor" stroke="currentColor" stroke-width="20" stroke-linejoin="round"/></g></svg>'
   };
   // The same 24x24 glyphs as src/icons.ts (the demo cannot import TS).
@@ -82,8 +82,8 @@
       ],
       foot: [{ id: 'settings', label: 'Settings', icon: 'settings' }, { id: 'profile', label: 'Lucas', icon: 'user' }]
     },
-    station: {
-      name: 'Station', current: 'home', title: 'Good evening',
+    tube: {
+      name: 'Tube', current: 'home', title: 'Good evening',
       items: [
         { id: 'home', label: 'Home', icon: 'home' },
         { id: 'search', label: 'Search', icon: 'search' },

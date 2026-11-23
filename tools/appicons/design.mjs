@@ -22,7 +22,7 @@ const WHITE = [255, 255, 255]
 
 export const APPS = {
   terminal: { name: 'Terminal', accent: rgb('#e9a53f') },
-  station: { name: 'Station', accent: rgb('#ff5a52') },
+  tube: { name: 'Tube', accent: rgb('#ff5a52') },
   line: { name: 'Line', accent: rgb('#7aa7ff') },
 }
 
@@ -39,7 +39,7 @@ const GLYPHS = {
     nudge: [6, 0], // the triangle's mass sits left of its bounds centre
   }),
   // Equalizer: four bottom-aligned bars, the tallest one lit.
-  station: () => {
+  tube: () => {
     const base = 352 - STROKE / 2
     const xs = [148, 220, 292, 364]
     const tops = [250, 140, 196, 276]
@@ -178,7 +178,7 @@ const SMALL = {
     { t: 'tri', pts: [[3.5, 3], [3.5, 13], [11.5, 8]], r: 0.9 },
     { t: 'rect', x: 10, y: 11, w: 3.5, h: 2, r: 0.5 },
   ],
-  station: () => [
+  tube: () => [
     { t: 'rect', x: 3, y: 7, w: 2, h: 6, r: 0.5 },
     { t: 'rect', x: 7, y: 3, w: 2, h: 10, r: 0.5 },
     { t: 'rect', x: 11, y: 9, w: 2, h: 4, r: 0.5 },

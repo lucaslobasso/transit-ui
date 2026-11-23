@@ -7,6 +7,10 @@ Opt-in per app (`"use": ["tvshell"]`); Terminal adopts it, Station and Line get 
 until they opt in (only the version in headers and `transit.json` changes when they re-sync).
 See docs/integration.md section 9.
 
+- **Station renamed Tube**: registry entry `tube` (accent `src/accents/tube.css`, icons `appicons/tube/`, `tube.ico`,
+  `windows/Tube.Windows/`, `AppName` `'tube'`, generator name "Tube"; the mark and accent are unchanged), and Tube opts
+  into `tvshell`. The default repo is the sibling `../tube`; until the GitHub folder is renamed (it is still
+  `../station`) sync with `--repo <path>`.
 - **src/shell/** (new, excluded from the default `shared` set): `shell.ts` (app config via
   `defineTransitApp` / `window.__transitApp`, loader lookup with the legacy `__<id>Shell`
   fallback, manifest + update decision + install), `update.tsx` (`createUpdateUi(deps)`:

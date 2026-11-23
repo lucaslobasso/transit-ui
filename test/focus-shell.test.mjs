@@ -132,7 +132,7 @@ test('shellCandidates skips hidden items and a shell inside the scope', () => {
   const { doc, nav, navItems, screen } = page()
   navItems.search.shown = false
   assert.equal(shellCandidates(screen, true, doc).includes(navItems.search), false)
-  // Station: one app scope that contains the nav: counted once.
+  // Tube: one app scope that contains the nav: counted once.
   const app = new El('app', { 'data-f-base': '' }, b(0, 0, 1200, 800))
   nav.remove(); screen.remove()
   app.add(nav, screen)
