@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.1 (2026-11-23)
+
+App icons in Taskbar Glance's style (the Claude Taskbar / Glance tile) instead of the accent glyph on a neutral tile.
+Terminal, Tube and Line get new icon assets and `mark.svg`; nothing else changes for them (plus the version in
+headers and `transit.json`). Dial does not use the icon generator and gets only the version bump.
+
+- **Tile**: the claude.exe tile Glance uses (squircle n=4.5, ~92% of the frame; was n=5, 94%), a very dark base and a
+  soft glow rising from the bottom, both Claude's tile colours moved to the app's accent hue (Glance's `tint()`: same
+  saturation and value). The glow is an elliptical radial gradient fitted to Glance's icon.png. No rim highlight.
+- **Glyph**: all white (the former accent + light parts are one colour), with Glance's depth: ~15% darker from top to
+  bottom plus an inner shadow over the bottom half, the shade being white pulled toward the app's hue. The SVGs
+  (favicon, mark) approximate the inner shadow with a vertical gradient.
+- **Small sizes** (tray 16-32, .ico 16-32): the same tinted tile + white pixel-grid glyph (was: accent tile + dark
+  glyph for the tray, accent glyph on a dark tile for the .ico). The tray tile fills the frame.
+- **mark.svg** (in-app brand mark) is now the icon tile itself, cropped to the tile, with its own colours (was the
+  glyph in `currentColor`); gradient ids are prefixed per app so several marks can share a page.
+- generator: `scene.mjs` gains elliptical radial gradients (`sy`), a `depth` paint and an inside-distance helper;
+  `toSvg` takes `idPrefix` and shares identical gradients. demo/nav.html carries the new marks.
+
 ## 0.2.0 (2026-11-22)
 
 Shared TV shell: Terminal's self-updating Tizen loader, update UI and remote log, made generic.
@@ -7,6 +26,10 @@ Opt-in per app (`"use": ["tvshell"]`); Terminal adopts it, Station and Line get 
 until they opt in (only the version in headers and `transit.json` changes when they re-sync).
 See docs/integration.md section 9.
 
+- **Station renamed Tube**: registry entry `tube` (accent `src/accents/tube.css`, icons `appicons/tube/`, `tube.ico`,
+  `windows/Tube.Windows/`, `AppName` `'tube'`, generator name "Tube"; the mark and accent are unchanged), and Tube opts
+  into `tvshell`. The default repo is the sibling `../tube`; until the GitHub folder is renamed (it is still
+  `../station`) sync with `--repo <path>`.
 - **src/shell/** (new, excluded from the default `shared` set): `shell.ts` (app config via
   `defineTransitApp` / `window.__transitApp`, loader lookup with the legacy `__<id>Shell`
   fallback, manifest + update decision + install), `update.tsx` (`createUpdateUi(deps)`:

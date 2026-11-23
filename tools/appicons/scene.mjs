@@ -11,7 +11,11 @@
 // Paints:
 //   { t: 'solid', c: [r,g,b], a? }
 //   { t: 'linear', x1, y1, x2, y2, stops: [[offset, [r,g,b], a?], ...] }
-//   { t: 'radial', cx, cy, r, stops }
+//   { t: 'radial', cx, cy, r, sy?, stops }   sy: vertical scale (an elliptical gradient, ry = r * sy)
+//   { t: 'depth', y0, y1, light, dark, sigma, shapes }
+//       a glyph fill with depth: darker toward y1, plus an inner shadow (deep inside darker than near the
+//       edges) over the bottom half; `shapes` is the whole glyph, for the distance to its edge. The SVG
+//       writer approximates it with a vertical gradient.
 //   { t: 'current', a? }                 currentColor (SVG only)
 
 // ---------- geometry ----------
@@ -94,6 +98,60 @@ export function insideFn(s) {
   throw new Error(`unknown shape ${s.t}`)
 }
 
+/**
+ * Returns dist(x, y): the distance from (x, y) to the shape's edge when inside (> 0), <= 0 outside.
+ * Exact for strokes, polys and circles; rects ignore the corner rounding; superellipses are approximate.
+ */
+export function insideDistFn(s) {
+  switch (s.t) {
+    case 'stroke': {
+      const { pts } = s
+      const h = s.w / 2
+      return (x, y) => {
+        let m = Infinity
+        for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, segDist2(x, y, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]))
+        if (pts.length === 1) m = (x - pts[0][0]) ** 2 + (y - pts[0][1]) ** 2
+        return h - Math.sqrt(m)
+      }
+    }
+    case 'poly': {
+      const { pts, r } = s
+      return (x, y) => {
+        let m = Infinity
+        for (let i = 0; i < pts.length; i++) {
+          const [ax, ay] = pts[i]
+          const [bx, by] = pts[(i + 1) % pts.length]
+          m = Math.min(m, segDist2(x, y, ax, ay, bx, by))
+        }
+        m = Math.sqrt(m)
+        return inConvex(pts, x, y) ? r + m : r - m
+      }
+    }
+    case 'circle':
+      return (x, y) => s.r - Math.hypot(x - s.cx, y - s.cy)
+    case 'rect':
+      return (x, y) => Math.min(x - s.x, s.x + s.w - x, y - s.y, s.y + s.h - y)
+    case 'se':
+      return (x, y) => (1 - (Math.abs((x - s.cx) / s.a) ** s.n + Math.abs((y - s.cy) / s.b) ** s.n) ** (1 / s.n)) * Math.min(s.a, s.b)
+  }
+  throw new Error(`no distance for ${s.t}`)
+}
+
+/** Standard normal CDF (Abramowitz-Stegun erf, |error| < 1.5e-7). */
+export function phi(z) {
+  const x = Math.abs(z) / Math.SQRT2
+  const t = 1 / (1 + 0.3275911 * x)
+  const e = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)
+  return z >= 0 ? (1 + e) / 2 : (1 - e) / 2
+}
+
+/** Shade 0..1 of a 'depth' paint at relative height t (0 top .. 1 bottom) and inner-shadow factor `inner`. */
+export function depthShade(t, inner) {
+  t = t < 0 ? 0 : t > 1 ? 1 : t
+  const lower = Math.max(0, (t - 0.45) / 0.55)
+  return Math.min(1, 0.42 * t + 0.55 * lower * inner)
+}
+
 /** Axis-aligned bounds [x0, y0, x1, y1] of a shape. */
 export function bounds(s) {
   switch (s.t) {
@@ -142,6 +200,7 @@ export function transform(s, k, dx = 0, dy = 0) {
 export function transformPaint(p, k, dx = 0, dy = 0) {
   if (p.t === 'linear') return { ...p, x1: p.x1 * k + dx, y1: p.y1 * k + dy, x2: p.x2 * k + dx, y2: p.y2 * k + dy }
   if (p.t === 'radial') return { ...p, cx: p.cx * k + dx, cy: p.cy * k + dy, r: p.r * k }
+  if (p.t === 'depth') return { ...p, y0: p.y0 * k + dy, y1: p.y1 * k + dy, sigma: p.sigma * k, shapes: p.shapes.map((s) => transform(s, k, dx, dy)) }
   return p
 }
 
@@ -211,7 +270,20 @@ function paintFn(p) {
     const l2 = dx * dx + dy * dy
     return (x, y) => stopAt(p.stops, ((x - p.x1) * dx + (y - p.y1) * dy) / l2)
   }
-  if (p.t === 'radial') return (x, y) => stopAt(p.stops, Math.hypot(x - p.cx, y - p.cy) / p.r)
+  if (p.t === 'radial') {
+    const sy = p.sy ?? 1
+    return (x, y) => stopAt(p.stops, Math.hypot(x - p.cx, (y - p.cy) / sy) / p.r)
+  }
+  if (p.t === 'depth') {
+    const dists = p.shapes.map(insideDistFn)
+    const span = p.y1 - p.y0
+    return (x, y) => {
+      let d = 0
+      for (const f of dists) d = Math.max(d, f(x, y))
+      const u = depthShade((y - p.y0) / span, phi(d / p.sigma))
+      return [p.light[0] + (p.dark[0] - p.light[0]) * u, p.light[1] + (p.dark[1] - p.light[1]) * u, p.light[2] + (p.dark[2] - p.light[2]) * u, 1]
+    }
+  }
   throw new Error(`paint ${p.t} cannot be rasterized`)
 }
 
@@ -320,27 +392,50 @@ function areaPath(s) {
   throw new Error(`no path for ${s.t}`)
 }
 
-/** Serializes a scene. `viewBox` overrides the default 0 0 w h. */
-export function toSvg(scene, { viewBox, width, height } = {}) {
+/** The vertical gradient that stands in for a 'depth' paint in SVG (inner shadow at its typical strength). */
+export function depthAsLinear(p, inner = 0.75) {
+  const stops = []
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10
+    const u = depthShade(t, inner)
+    stops.push([t, p.light.map((v, j) => v + (p.dark[j] - v) * u)])
+  }
+  return { t: 'linear', x1: 0, y1: p.y0, x2: 0, y2: p.y1, stops }
+}
+
+/**
+ * Serializes a scene. `viewBox` overrides the default 0 0 w h; `idPrefix` keeps gradient/clip ids unique
+ * when several SVGs are inlined into one page.
+ */
+export function toSvg(scene, { viewBox, width, height, idPrefix = '' } = {}) {
   const defs = []
+  const gradIds = new Map() // identical paints share one gradient
   let id = 0
   const paintRef = (p) => {
     if (p.t === 'solid') return { v: hex(p.c), a: p.a ?? 1 }
     if (p.t === 'current') return { v: 'currentColor', a: p.a ?? 1 }
-    const gid = `g${id++}`
+    if (p.t === 'depth') p = depthAsLinear(p)
+    const key = JSON.stringify(p)
+    if (gradIds.has(key)) return { v: `url(#${gradIds.get(key)})`, a: 1 }
+    const gid = `${idPrefix}g${id++}`
+    gradIds.set(key, gid)
     const stops = p.stops
       .map(([o, c, a = 1]) => `<stop offset="${num(o)}" stop-color="${hex(c)}"${a !== 1 ? ` stop-opacity="${num(a)}"` : ''}/>`)
       .join('')
     if (p.t === 'linear')
       defs.push(`<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${num(p.x1)}" y1="${num(p.y1)}" x2="${num(p.x2)}" y2="${num(p.y2)}">${stops}</linearGradient>`)
-    else defs.push(`<radialGradient id="${gid}" gradientUnits="userSpaceOnUse" cx="${num(p.cx)}" cy="${num(p.cy)}" r="${num(p.r)}">${stops}</radialGradient>`)
+    else {
+      const sy = p.sy ?? 1
+      const tf = sy !== 1 ? ` gradientTransform="translate(0 ${num(p.cy * (1 - sy))}) scale(1 ${num(sy)})"` : ''
+      defs.push(`<radialGradient id="${gid}" gradientUnits="userSpaceOnUse" cx="${num(p.cx)}" cy="${num(p.cy)}" r="${num(p.r)}"${tf}>${stops}</radialGradient>`)
+    }
     return { v: `url(#${gid})`, a: 1 }
   }
   const clipIds = new Map()
   const clipRef = (shape) => {
     const key = JSON.stringify(shape)
     if (!clipIds.has(key)) {
-      const cid = `c${clipIds.size}`
+      const cid = `${idPrefix}c${clipIds.size}`
       clipIds.set(key, cid)
       defs.push(`<clipPath id="${cid}"><path d="${areaPath(shape)}"/></clipPath>`)
     }

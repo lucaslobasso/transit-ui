@@ -80,13 +80,16 @@
         "tray.ico": "windows/Terminal.Windows/tray.ico"
       }
     },
-    "station": {
-      "repo": "../station",
-      "accent": "src/accents/station.css",
+    "tube": {
+      "repo": "../tube",
+      "use": [
+        "tvshell"
+      ],
+      "accent": "src/accents/tube.css",
       "assets": {
         "favicon.svg": "client/public/favicon.svg",
-        "station.ico": [
-          "windows/Station.Windows/station.ico",
+        "tube.ico": [
+          "windows/Tube.Windows/tube.ico",
           "client/public/favicon.ico"
         ],
         "mark.svg": [
@@ -98,12 +101,15 @@
         "maskable-512.png": "client/public/icons/maskable-512.png",
         "apple-touch-icon.png": "client/public/icons/apple-touch-icon.png",
         "tizen/icon.png": "client/shells/tizen/icon.png",
-        "tray-*.png": "windows/Station.Windows/",
-        "tray.ico": "windows/Station.Windows/tray.ico"
+        "tray-*.png": "windows/Tube.Windows/",
+        "tray.ico": "windows/Tube.Windows/tray.ico"
       }
     },
     "line": {
       "repo": "../line",
+      "use": [
+        "tvshell"
+      ],
       "accent": "src/accents/line.css",
       "assets": {
         "favicon.svg": "client/public/favicon.svg",
