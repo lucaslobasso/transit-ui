@@ -63,7 +63,10 @@
       "accent": "src/accents/terminal.css",
       "assets": {
         "favicon.svg": "client/public/favicon.svg",
-        "terminal.ico": "client/public/favicon.ico",
+        "terminal.ico": [
+          "windows/Terminal.Windows/terminal.ico",
+          "client/public/favicon.ico"
+        ],
         "mark.svg": [
           "client/public/mark.svg",
           "client/src/ui/transit/mark.svg"
@@ -72,7 +75,9 @@
         "icon-512.png": "client/public/icons/icon-512.png",
         "maskable-512.png": "client/public/icons/maskable-512.png",
         "apple-touch-icon.png": "client/public/icons/apple-touch-icon.png",
-        "tizen/icon.png": "client/shells/tizen/icon.png"
+        "tizen/icon.png": "client/shells/tizen/icon.png",
+        "tray-*.png": "windows/Terminal.Windows/",
+        "tray.ico": "windows/Terminal.Windows/tray.ico"
       }
     },
     "station": {
