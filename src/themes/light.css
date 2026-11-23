@@ -1,5 +1,5 @@
 /* transit-ui light theme (opt-in). The family is dark-first; this file swaps the neutrals for a
-   light set. Not vendored into Terminal, Station or Line (TV apps stay dark); Dial loads it after
+   light set. Not vendored into Terminal, Tube or Line (TV apps stay dark); Dial loads it after
    tokens.css. It follows the system (prefers-color-scheme) unless <html data-theme="dark|light">
    pins a theme. The accent is not touched here: an accent file that supports light carries its
    own light block with the same selectors (accents/dial.css). Keep the two blocks identical.

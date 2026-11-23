@@ -1,6 +1,6 @@
 # transit-ui
 
-Shared design system for the transit family: **Terminal** (video), **Station** (music) and **Line** (manga & books).
+Shared design system for the transit family: **Terminal** (video), **Tube** (music) and **Line** (manga & books).
 **Dial** (macropad companion) uses the neutral base for its settings page.
 
 One neutral base (tokens, Fira Code with ligatures, components, nav, icons, app-icon family) plus one accent per app.

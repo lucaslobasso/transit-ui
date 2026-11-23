@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Vendors transit-ui into the app repos.
-//   node sync.mjs <terminal|station|line|dial|all> [--check] [--dry-run] [--strict]
+//   node sync.mjs <terminal|tube|line|dial|all> [--check] [--dry-run] [--strict]
 //                 [--upstream <dir>] [--config <file>] [--repo <dir>]
 // Zero dependencies. Config: transit.config.json. See PLAN.md.
 // An app may override the top-level `dest` and `shared` (e.g. Dial, a plain-HTML page with no

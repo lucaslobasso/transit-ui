@@ -1,6 +1,6 @@
 # Shell nav + focus-shell: wiring each app
 
-How Terminal, Station and Line adopt `src/nav.css`, `src/Nav.tsx` and `src/focus-shell.ts`
+How Terminal, Tube and Line adopt `src/nav.css`, `src/Nav.tsx` and `src/focus-shell.ts`
 (phase 1 units T1 / S1 / L1). Line numbers point at each repo's `main` as of 2026-11-20.
 After `node ../transit-ui/sync.mjs <app>` the files sit at `client/src/ui/transit/src/`.
 
@@ -25,7 +25,7 @@ interface NavItem {
   entry?: boolean            // focus enters the nav here instead of on the current item
 }
 <Nav
-  brand={{ name: 'Terminal', markSvg }}   // markSvg: appicons/<app>/mark.svg text (currentColor)
+  brand={{ name: 'Terminal', markSvg }}   // markSvg: appicons/<app>/mark.svg text (the icon tile, own colours)
   items={ITEMS} footerItems={FOOT}        // footer: pinned to the rail bottom; last on the bar
   current={tabOf(stack[0].route)}         // ROOT of the route stack, never the top
   onSelect={(id, { reselect }) => ...}    // reselect: the current tab chosen again
@@ -51,12 +51,12 @@ Or inline the string. It is trusted build-time markup.
 - Otherwise switch tabs with a history **replace**, not a push: tabs are not a back stack. Back
   from a tab root goes to the first tab (Line already does this, `app.tsx:347-356`), then exits.
 - `current` comes from `tabOf(stack[0].route)` so the tab stays lit on pages opened from it
-  (fixes Station's highlight going dark on album/artist pages, `station app.tsx:269`).
+  (fixes Tube's highlight going dark on album/artist pages, `tube app.tsx:269`).
 
 ### focus-shell API
 
 ```ts
-isBaseScope(scope)                 // scope has data-f-base (ScreenFrame root / Station app root)
+isBaseScope(scope)                 // scope has data-f-base (ScreenFrame root / Tube app root)
 inReach(el, scope, base)           // scope.contains(el) || (base && el is inside [data-f-shell])
 inShell(el)                        // el is inside [data-f-shell]
 shellCandidates(scope, base, root?)// visible [data-f] in scope (+ shell items when base)
@@ -80,13 +80,13 @@ the footer item); sheets/dialogs (scopes without `data-f-base`) still trap focus
 
 ## 2. The focus.ts patch (same in all three apps)
 
-Each app keeps its own `focus.ts` (they differ: Station's `reveal` lacks the near-top rule).
-Patch these functions (Terminal/Line lines; Station in brackets):
+Each app keeps its own `focus.ts` (they differ: Tube's `reveal` lacks the near-top rule).
+Patch these functions (Terminal/Line lines; Tube in brackets):
 
 ```ts
 import { inReach, isBaseScope, rememberMainFocus, shellMove } from './transit/src/focus-shell'
 
-// focused()  terminal/line focus.ts:81-87 [station :81-87]
+// focused()  terminal/line focus.ts:81-87 [tube :81-87]
 export function focused(): HTMLElement | null {
   const scope = currentScope()
   const a = document.activeElement as HTMLElement | null
@@ -95,7 +95,7 @@ export function focused(): HTMLElement | null {
   return holder && inReach(holder, scope, isBaseScope(scope)) ? holder : null
 }
 
-// focusEl()  terminal/line :116-121 [station :109-114]
+// focusEl()  terminal/line :116-121 [tube :109-114]
 export function focusEl(el: HTMLElement | null): boolean {
   if (!el) return false
   el.focus()
@@ -104,7 +104,7 @@ export function focusEl(el: HTMLElement | null): boolean {
   return true
 }
 
-// move()  terminal/line :144-153 [station :137-146]
+// move()  terminal/line :144-153 [tube :137-146]
 export function move(dir: Dir): boolean {
   const scope = currentScope()
   if (!scope) return false
@@ -127,7 +127,7 @@ ScreenFrame (all three): mark the root as a base scope and keep the content memo
 
 ```tsx
 <div ref={ref} data-f-base="" class={'screen ...'}>
-// in the focusin listener (terminal app.tsx:264-268, station :116-120, line :203-207):
+// in the focusin listener (terminal app.tsx:264-268, tube :116-120, line :203-207):
 if (holder) { last.current = holder; rememberMainFocus(holder) }
 // on activation (terminal :272-276, line :211-217): a tab switch made from the rail keeps
 // focus on the rail, so only restore / ensure focus when the nav does not hold it:
@@ -137,7 +137,7 @@ if (!inShell(document.activeElement as HTMLElement | null)) {
 }
 ```
 
-(Station has no per-screen scope; see its section.)
+(Tube has no per-screen scope; see its section.)
 
 ## 3. Shell markup and content offsets
 
@@ -158,7 +158,7 @@ if (!inShell(document.activeElement as HTMLElement | null)) {
     `padding-bottom` with the same vars) for flow content;
   - toasts: base.css `.toast` already uses `left: var(--nav-offset-left)` and
     `bottom: calc(var(--nav-offset-bottom) + var(--player-h, 0px) + var(--s6))`;
-  - fixed player bars (Station, a Terminal mini player): `left: var(--nav-offset-left);
+  - fixed player bars (Tube, a Terminal mini player): `left: var(--nav-offset-left);
     bottom: var(--nav-offset-bottom); z-index: var(--z-player); height: var(--player-h)`, and
     set `--player-h` on `.app-shell` while the bar shows (e.g.
     `.app-shell.has-player { --player-h: 7.2rem }`). `.app-stage` / `.app-main` and `.toast` add
@@ -182,14 +182,14 @@ if (!inShell(document.activeElement as HTMLElement | null)) {
 
 base.css draws the ring on every `:focus`. With nothing else, a mouse click on a `tabIndex=-1`
 element shows a ring. `installKeysMode(root = document.documentElement, opts?)` is the shared
-version of what Line (`onPointer` / `onMouseDown`) and Station (`onMouse`) did locally:
+version of what Line (`onPointer` / `onMouseDown`) and Tube (`onMouse`) did locally:
 
 - adds `html.keys-mode` at once; an arrow / Enter / Tab keydown (by `key` or legacy `keyCode`)
   adds `html.keys`; a mouse/pointer press removes it (all via `classList`);
 - a press blurs whatever holds focus unless the press is inside it (`blurOnPointer`, default true);
 - mousedown on a `[data-f]` element that is not an input/textarea/select is `preventDefault`-ed,
   so a click never focuses it (`noFocusOnPress`, default true); `onPress(holder)` receives that
-  element (Station: `setPointerAnchor`);
+  element (Tube: `setPointerAnchor`);
 - on `html.tv` presses change nothing. Returns an uninstall function.
 
 CSS contract (backwards compatible): **without `html.keys-mode` nothing changes**, every `:focus`
@@ -202,7 +202,7 @@ too, so scripted focus needs `html.keys`.
 ```ts
 import { installKeysMode } from './transit/src/keys-mode'
 installKeysMode()                                                          // Line, Terminal
-installKeysMode(document.documentElement, { onPress: setPointerAnchor })  // Station
+installKeysMode(document.documentElement, { onPress: setPointerAnchor })  // Tube
 ```
 
 ### Tizen fonts (`extract-fonts.mjs`)
@@ -211,7 +211,7 @@ Vite's library build (the Tizen bundle) inlines every font of `fonts.css` into `
 base64 (woff2 + woff, 4 weights: ~500 KB parsed up front). The vendored
 `client/src/ui/transit/extract-fonts.mjs` moves them back out. Use it from
 `client/shells/tizen/assemble.mjs` in place of the local extraction code (Terminal `shipFonts` +
-`checkCssUrls`, Station's inline font block + url loop, Line's `extractFonts` + url loop):
+`checkCssUrls`, Tube's inline font block + url loop, Line's `extractFonts` + url loop):
 
 ```js
 import { extractFonts } from '../../src/ui/transit/extract-fonts.mjs'
@@ -236,7 +236,7 @@ tokens.css owns `html { font-size }`: `calc(100vw / 120)` at >=1280px and on `ht
 
 - Terminal `styles.css:68-80` (`/120`, `/90`, `/60`, `/34` steps). Its `--pad`, `--poster-w`
   overrides at 900/560 stay but move to the 899.98px / 599.98px queries.
-- Station `styles.css:16-17` (`/120`, then a fixed 10px under 1200px).
+- Tube `styles.css:16-17` (`/120`, then a fixed 10px under 1200px).
 - Line `styles.css:52-54` (`16px * var(--ui-scale)`, `html.tv { --ui-scale: 1.5 }`): Line's
   rems are multiplied by 1.5 in L1 to land on the same basis.
 
@@ -296,7 +296,7 @@ const immersive = top.route.name === 'player' || top.route.name === 'trailer'
 5. `html.tv`: Terminal never sets it today; add `document.documentElement.classList.add('tv')`
    on Tizen in `main.tsx` before render.
 
-## 5. Station (`station/client/src/ui/`)
+## 5. Tube (`tube/client/src/ui/`)
 
 Today: `Rail` (`app.tsx:151-175`) lights `stack[top].route.name` (`:269`), so album/artist
 pages light nothing; one focus scope for the whole app (`pushScope(root)`, `:244-245`); the
@@ -313,13 +313,13 @@ const ITEMS: NavItem[] = [
   { id: 'now', label: 'Playing', icon: 'queue', badge: player.state.playing || undefined },
 ]
 const FOOT: NavItem[] = [{ id: 'settings', label: 'Settings', icon: 'settings' }]
-// Root of the stack decides. Station's tab() keeps [home, section], so the section is entry 1:
+// Root of the stack decides. Tube's tab() keeps [home, section], so the section is entry 1:
 function tabOf(stack: Entry[]): string {
   const r = (stack[1] || stack[0]).route
   return r.name === 'search' || r.name === 'now' || r.name === 'settings' ? r.name : 'home'
 }
 <div class="app app-shell" ref={root} data-f-base="">
-  <Nav brand={{ name: 'Station', markSvg }} items={ITEMS} footerItems={FOOT}
+  <Nav brand={{ name: 'Tube', markSvg }} items={ITEMS} footerItems={FOOT}
        current={tabOf(stack)} onSelect={onTab} />
   <div class="app-stage">{stack.map(...)}</div>
   <PlayerBar />
@@ -449,7 +449,7 @@ Load order in `index.html` (relative URLs, so the page also renders from a file)
 The TV app (Tizen `.wgt`) is a thin loader plus a bundled UI; the UI updates itself from the
 app server's `/tv/` and sends its own diagnostics to `POST /api/log`. Terminal built this first;
 since 0.2.0 the generic pieces live here and an app opts in with `"use": ["tvshell"]` in its
-`transit.config.json` entry (Terminal only so far; Station/Tube and Line add it when they adopt).
+`transit.config.json` entry (Terminal, Line and Tube).
 
 | transit-ui | Vendored to | Role |
 |---|---|---|
@@ -464,7 +464,8 @@ sync.mjs: named sets (`sets.tvshell`) are appended to an app's shared entries wh
 them in `use`; a `to` starting with `/` is relative to the app repo root instead of `dest`.
 `--check` and the app's `verify.mjs` cover those files like any other (hashes in `transit.json`).
 The generated header is a plain `//` comment, so boot.js stays inside its ES5 guard. Into a
-worktree: `node sync.mjs <app> --repo <app worktree>` (the default is the sibling `../<app>`).
+worktree: `node sync.mjs <app> --repo <app worktree>` (the default is the sibling `../<app>`). Tube's default is `../tube`; while the checkout is still
+named `station`, pass `--repo ../station` (or a worktree).
 
 ### One config per app
 

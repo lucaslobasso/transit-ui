@@ -1,12 +1,16 @@
 // The transit app-icon family: palette, glyphs and scene builders. Every output is built from these.
 //
-// Shape language (512-unit grid):
-//   - tile: squircle (superellipse n=5) on a dark surface gradient, an accent glow behind the glyph and a
-//     hairline top highlight; full-bleed variants (maskable, Apple, Tizen) drop the squircle and the rim.
-//   - glyph: one solid accent element + one light element, 44-unit strokes / 30-unit corner radii,
-//     fitted to the same optical box (~280 x 210) and centred by its bounds.
-//   - small glyph: a 16-unit pixel-grid redraw (2-px bars, no secondary element) for 16-32 px.
-import { roundedPolygon, unionBounds, transform, transformPaint } from './scene.mjs'
+// The style is Taskbar Glance's (and Claude Taskbar's): the tile of Claude's desktop app icon in the app's hue.
+//   - tile: squircle (superellipse n=4.5, fitted to the claude.exe tile Glance uses, ~92% of the frame), a very
+//     dark base and a big soft glow rising from the bottom, both Claude's tile colours moved to the app's accent
+//     hue (Glance's tint(): same saturation and value, new hue). Full-bleed variants (maskable, Apple, Tizen)
+//     drop the squircle.
+//   - glyph: white, with Glance's depth: ~15% darker from its top to its bottom plus an inner shadow over the
+//     bottom half; the shade is white pulled toward the tile's hue. 44-unit strokes / 30-unit corner radii,
+//     fitted to the same optical box (~280 x 210) and centred by its bounds. Its two parts (the old accent and
+//     light elements) are separate shapes, so no gap is needed between them.
+//   - small glyph: a 16-unit pixel-grid redraw (2-px bars) for 16-32 px, white on the same tinted tile.
+import { roundedPolygon, unionBounds, transform, transformPaint, phi } from './scene.mjs'
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
@@ -20,9 +24,45 @@ export const NEUTRAL = {
 }
 const WHITE = [255, 255, 255]
 
+// ---------- Glance's tint: Claude's tile colours moved to another hue ----------
+
+function rgbToHsv([r, g, b]) {
+  r /= 255; g /= 255; b /= 255
+  const max = Math.max(r, g, b)
+  const d = max - Math.min(r, g, b)
+  let h = 0
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [((h * 60) + 360) % 360, max ? d / max : 0, max]
+}
+
+function hsvToRgb([h, s, v]) {
+  const f = (n) => {
+    const k = (n + h / 60) % 6
+    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255)
+  }
+  return [f(5), f(3), f(1)]
+}
+
+/** `c` with its hue replaced by `hue`, keeping saturation and value (make_icon.py's tint()). */
+export const tint = (c, hue) => {
+  const [, s, v] = rgbToHsv(c)
+  return hsvToRgb([hue, s, v])
+}
+
+// Glance's sources: Claude's tile base and glow (dark browns) and the glyph's full shade (white leaning blue).
+const CLAUDE_BASE = [19, 11, 5]
+const CLAUDE_GLOW = [84, 46, 31]
+const GLANCE_SHADOW = [190, 205, 228]
+
+/** The tile and glyph colours of an app: Glance's palette at the hue of its accent. */
+export function palette(app) {
+  const hue = rgbToHsv(APPS[app].accent)[0]
+  return { hue, base: tint(CLAUDE_BASE, hue), glow: tint(CLAUDE_GLOW, hue), shade: tint(GLANCE_SHADOW, hue) }
+}
+
 export const APPS = {
   terminal: { name: 'Terminal', accent: rgb('#e9a53f') },
-  station: { name: 'Station', accent: rgb('#ff5a52') },
+  tube: { name: 'Tube', accent: rgb('#ff5a52') },
   line: { name: 'Line', accent: rgb('#7aa7ff') },
 }
 
@@ -39,7 +79,7 @@ const GLYPHS = {
     nudge: [6, 0], // the triangle's mass sits left of its bounds centre
   }),
   // Equalizer: four bottom-aligned bars, the tallest one lit.
-  station: () => {
+  tube: () => {
     const base = 352 - STROKE / 2
     const xs = [148, 220, 292, 364]
     const tops = [250, 140, 196, 276]
@@ -93,44 +133,56 @@ export function glyph(app, k = 1) {
 }
 
 function glyphLayers(app, k) {
-  const { accent: A } = APPS[app]
   const g = glyph(app, k)
-  const [, y0, , y1] = unionBounds([...g.accent, ...g.light])
-  const accentPaint = { t: 'linear', x1: 0, y1: y0, x2: 0, y2: y1, stops: [[0, mix(A, WHITE, 0.2)], [1, mix(A, NEUTRAL.bg, 0.06)]] }
-  const lightPaint = { t: 'linear', x1: 0, y1: y0, x2: 0, y2: y1, stops: [[0, mix(NEUTRAL.text, WHITE, 0.5)], [1, mix(NEUTRAL.text, NEUTRAL.s3, 0.12)]] }
-  return [...g.accent.map((shape) => ({ shape, paint: accentPaint })), ...g.light.map((shape) => ({ shape, paint: lightPaint }))]
+  const shapes = [...g.accent, ...g.light]
+  const [, y0, , y1] = unionBounds(shapes)
+  // Inner-shadow blur: Glance's 0.03 of the frame, i.e. ~16.8 units of a 470-unit tile.
+  const paint = { t: 'depth', y0, y1, light: WHITE, dark: palette(app).shade, sigma: 16.8 * k, shapes }
+  return shapes.map((shape) => ({ shape, paint }))
 }
 
 // ---------- full icon scenes (512 x 512) ----------
 
-const TILE = { t: 'se', cx: C, cy: C, a: 240, b: 240, n: 5 }
+// Fitted to the claude.exe tile in taskbar-glance's assets/icon.png (234 px of 256, n ~4.5).
+export const TILE = { t: 'se', cx: C, cy: C, a: 235, b: 235, n: 4.5 }
 
-function background(app, shape) {
-  const { accent: A } = APPS[app]
+/**
+ * Glance's glow: a filled ellipse blurred by 0.12 of the frame, rising from below the tile. Drawn as an elliptical
+ * radial gradient whose profile is a blurred edge (normal CDF across the rim), least-squares fitted to the
+ * background of taskbar-glance's icon.png: relative to the tile box (x, y, side) centre (0.5, 1.1), radii
+ * 0.5 x 0.4, edge blur 0.25 of the radius.
+ */
+function glowPaint(glow, x, y, side) {
+  const rx = 0.5 * side
+  const ry = 0.4 * side
+  const q = 0.25
+  const U = 2 // the gradient runs to 2 radii, where the glow is gone
+  const stops = []
+  for (let i = 0; i <= 20; i++) {
+    const u = (i / 20) * U
+    stops.push([u / U, glow, Math.round(phi((1 - u) / q) * 1000) / 1000])
+  }
+  // Drop the stops inside a flat run (fully on near the centre, gone past the rim): same picture, smaller SVG.
+  const same = (i, j) => stops[i][2] === stops[j][2]
+  const kept = stops.filter((_, i) => i === 0 || i === stops.length - 1 || !(same(i, i - 1) && same(i, i + 1)))
+  return { t: 'radial', cx: x + 0.5 * side, cy: y + 1.1 * side, r: rx * U, sy: ry / rx, stops: kept }
+}
+
+/** Base + glow layers filling `shape`; (x, y, side) is the tile box the glow is placed in. */
+function background(app, shape, x = 0, y = 0, side = 512) {
+  const { base, glow } = palette(app)
   return [
-    {
-      shape,
-      paint: { t: 'linear', x1: 150, y1: 0, x2: 362, y2: 512, stops: [[0, mix(NEUTRAL.s3, WHITE, 0.03)], [0.55, NEUTRAL.s1], [1, mix(NEUTRAL.bg, [0, 0, 0], 0.15)]] },
-    },
-    {
-      shape: { t: 'circle', cx: C, cy: 236, r: 300 },
-      clip: shape,
-      paint: { t: 'radial', cx: C, cy: 236, r: 300, stops: [[0, A, 0.42], [0.35, A, 0.19], [0.7, A, 0.04], [1, A, 0]] },
-    },
+    { shape, paint: { t: 'solid', c: base } },
+    { shape, paint: glowPaint(glow, x, y, side) },
   ]
 }
 
-/** The standard icon: squircle tile with transparent corners (favicon, PWA "any", Windows .ico). */
+/** The standard icon: squircle tile with transparent corners (favicon, PWA "any", Windows .ico, brand mark). */
 export function tileScene(app, { k = 1 } = {}) {
-  const rim = { t: 'diff', a: TILE, b: { ...TILE, cy: C + 3, a: 237, b: 237 } }
   return {
     w: 512,
     h: 512,
-    layers: [
-      ...background(app, TILE),
-      { shape: rim, paint: { t: 'linear', x1: 0, y1: 16, x2: 0, y2: 180, stops: [[0, WHITE, 0.24], [1, WHITE, 0]] } },
-      ...glyphLayers(app, k),
-    ],
+    layers: [...background(app, TILE, C - TILE.a, C - TILE.b, 2 * TILE.a), ...glyphLayers(app, k)],
   }
 }
 
@@ -140,15 +192,8 @@ export function bleedScene(app, { k = 0.8 } = {}) {
   return { w: 512, h: 512, layers: [...background(app, sq), ...glyphLayers(app, k)] }
 }
 
-/** Glyph only, in currentColor (the in-app brand mark); the light element is drawn at reduced opacity. */
-export function markScene(app) {
-  const g = glyph(app, 1)
-  return {
-    w: 512,
-    h: 512,
-    layers: [...g.accent.map((shape) => ({ shape, paint: { t: 'current' } })), ...g.light.map((shape) => ({ shape, paint: { t: 'current' }, g: 0.55 }))],
-  }
-}
+/** The tile's own box, as an SVG viewBox (the brand mark is the tile, cropped to it). */
+export const TILE_VIEWBOX = [C - TILE.a, C - TILE.b, 2 * TILE.a, 2 * TILE.b].join(' ')
 
 /** A wide canvas (store artwork): background fills w x h, glyph centred at scale k. */
 export function wideScene(app, w, h, { k = 1, glyphOnly = false } = {}) {
@@ -157,12 +202,8 @@ export function wideScene(app, w, h, { k = 1, glyphOnly = false } = {}) {
   const dy = h / 2 - C
   const layers = []
   if (!glyphOnly) {
-    const A = APPS[app].accent
-    const s = Math.max(w, h) / 512
-    layers.push(
-      { shape: { t: 'rect', x: 0, y: 0, w, h, r: 0 }, paint: { t: 'linear', x1: w * 0.3, y1: 0, x2: w * 0.7, y2: h, stops: [[0, mix(NEUTRAL.s3, WHITE, 0.03)], [0.55, NEUTRAL.s1], [1, mix(NEUTRAL.bg, [0, 0, 0], 0.15)]] } },
-      { shape: { t: 'rect', x: 0, y: 0, w, h, r: 0 }, paint: { t: 'radial', cx: w / 2, cy: h / 2 - 20 * s, r: 300 * s, stops: [[0, A, 0.42], [0.35, A, 0.19], [0.7, A, 0.04], [1, A, 0]] } },
-    )
+    // The glow keeps its proportions to the canvas height, centred.
+    layers.push(...background(app, { t: 'rect', x: 0, y: 0, w, h, r: 0 }, w / 2 - h / 2, 0, h))
   }
   for (const L of glyphLayers(app, k)) {
     layers.push({ shape: transform(L.shape, 1, dx, dy), paint: transformPaint(L.paint, 1, dx, dy) })
@@ -178,7 +219,7 @@ const SMALL = {
     { t: 'tri', pts: [[3.5, 3], [3.5, 13], [11.5, 8]], r: 0.9 },
     { t: 'rect', x: 10, y: 11, w: 3.5, h: 2, r: 0.5 },
   ],
-  station: () => [
+  tube: () => [
     { t: 'rect', x: 3, y: 7, w: 2, h: 6, r: 0.5 },
     { t: 'rect', x: 7, y: 3, w: 2, h: 10, r: 0.5 },
     { t: 'rect', x: 11, y: 9, w: 2, h: 4, r: 0.5 },
@@ -208,22 +249,19 @@ function smallGlyph(app, size, inset) {
 }
 
 /**
- * Small icon at `size` px (scene units = pixels).
- *  style 'tray': accent tile + dark glyph (reads on light and dark taskbars).
- *  style 'tile': dark tile + accent glyph (the small entries of the app .ico, matching the big tile).
+ * Small icon at `size` px (scene units = pixels): the tinted tile + white pixel-grid glyph, the same tile as the
+ * big icon (and as the taskbar strips') with a lighter depth gradient on the glyph.
+ *  style 'tray': the tile fills the frame (notification area).
+ *  style 'tile': the tile at the big icon's proportion (the small entries of the app .ico).
  */
 export function smallScene(app, size, style) {
-  const A = APPS[app].accent
-  const tileR = Math.max(2, Math.round(size * 0.22))
-  const tile = { t: 'rect', x: 0, y: 0, w: size, h: size, r: tileR }
-  const layers =
-    style === 'tray'
-      ? [{ shape: tile, paint: { t: 'linear', x1: 0, y1: 0, x2: 0, y2: size, stops: [[0, mix(A, WHITE, 0.12)], [1, mix(A, NEUTRAL.bg, 0.08)]] } }]
-      : [
-          { shape: tile, paint: { t: 'linear', x1: 0, y1: 0, x2: 0, y2: size, stops: [[0, NEUTRAL.s3], [1, NEUTRAL.bg]] } },
-          { shape: tile, paint: { t: 'radial', cx: size / 2, cy: size * 0.45, r: size * 0.7, stops: [[0, A, 0.3], [1, A, 0]] } },
-        ]
-  const fg = style === 'tray' ? { t: 'solid', c: NEUTRAL.bg } : { t: 'solid', c: mix(A, WHITE, 0.08) }
-  for (const shape of smallGlyph(app, size, 0)) layers.push({ shape, paint: fg })
+  const { shade } = palette(app)
+  const half = style === 'tray' ? size / 2 : (size * TILE.a) / 512
+  const tile = { t: 'se', cx: size / 2, cy: size / 2, a: half, b: half, n: TILE.n }
+  const layers = background(app, tile, size / 2 - half, size / 2 - half, 2 * half)
+  const shapes = smallGlyph(app, size, 0)
+  const [, y0, , y1] = unionBounds(shapes)
+  const fg = { t: 'linear', x1: 0, y1: y0, x2: 0, y2: y1, stops: [[0, WHITE], [1, mix(WHITE, shade, 0.45)]] }
+  for (const shape of shapes) layers.push({ shape, paint: fg })
   return { w: size, h: size, layers }
 }

@@ -24,7 +24,7 @@ if (process.argv.includes('--check')) {
   const gh = join(root, '..')
   const sources = {
     terminal: 'terminal/client/src/ui/icons.tsx',
-    station: 'station/client/src/ui/components.tsx',
+    tube: 'tube/client/src/ui/components.tsx',
     line: 'line/client/src/ui/icons.tsx',
   }
   let missing = 0
