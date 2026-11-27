@@ -9,10 +9,13 @@
 <link rel="stylesheet" id="accent" href="../src/accents/terminal.css">
 <link rel="stylesheet" href="../src/base.css">
 <link rel="stylesheet" href="../src/nav.css">
+<!-- Web-only blur (the apps import it behind !__TIZEN__); ?tv=1 shows the no-blur fallback. -->
+<link rel="stylesheet" href="../src/glass.web.css">
 <style>
   /* Demo page content only (not part of the system). The nav markup below is exactly what
-     Nav.tsx renders. Query: ?accent=terminal|tube|line  ?tv=1  ?focus=<item id>|none
-     ?current=<item id>  ?toast=0 */
+     Nav.tsx renders (0.3.1). Query: ?accent=terminal|tube|line  ?tv=1  ?focus=<item id>|none
+     ?current=<item id>  ?open=1 (drawer open, as with focus in the rail)  ?toast=0.
+     Hover the rail to peek the drawer; click a tab to watch the pill glide. */
   .demo-page { padding: var(--s6) var(--pad) var(--s7); }
   .demo-head { display: flex; align-items: center; margin: 0 0 var(--s5); }
   .demo-head h1 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--fs-2xl); font-weight: 700; letter-spacing: var(--ls-tight); line-height: var(--lh-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -67,40 +70,47 @@
     film: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M8 4.5v15M16 4.5v15M3.5 9.5H8M3.5 14.5H8M16 9.5h4.5M16 14.5h4.5"/>',
     tv: '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20.5h8M12 17v3.5"/>',
     queue: '<path d="M4 6.5h10M4 11.5h10M4 16.5h6"/><circle cx="16" cy="17.5" r="2.5"/><path d="M18.5 17.5V5.5h2.5"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+    pause: '<path d="M9 6v12M15 6v12"/>'
   };
+  // 0.3.2 order: Search first on the rail (after the mark), Settings last above the clock; on the
+  // phone bar Search takes the middle slot (bar: the ids in bar order, Nav.tsx barOrder).
   var APPS = {
     terminal: {
       name: 'Terminal', cinematic: true, current: 'home', title: 'Home',
       items: [
+        { id: 'search', label: 'Search', icon: 'search' },
         { id: 'home', label: 'Home', icon: 'home' },
-        { id: 'lib-movies', label: 'Movies', icon: 'film', only: 'rail' },
-        { id: 'lib-shows', label: 'TV Shows', icon: 'tv', only: 'rail' },
-        { id: 'lib-anime', label: 'Anime Collection', icon: 'tv', only: 'rail' },
-        { id: 'library', label: 'Library', icon: 'library', only: 'bar' },
-        { id: 'search', label: 'Search', icon: 'search' }
+        { id: 'lib-movies', label: 'Movies', icon: 'film' },
+        { id: 'lib-shows', label: 'Shows', icon: 'tv' }
       ],
-      foot: [{ id: 'settings', label: 'Settings', icon: 'settings' }, { id: 'profile', label: 'Lucas', icon: 'user' }]
+      foot: [{ id: 'settings', label: 'Settings', icon: 'settings' }],
+      bar: ['home', 'lib-movies', 'search', 'lib-shows', 'settings'],
+      status: 'Jellyfin online'
     },
     tube: {
-      name: 'Tube', current: 'home', title: 'Good evening',
+      name: 'Tube', glass: true, current: 'home', title: 'Good evening',
       items: [
-        { id: 'home', label: 'Home', icon: 'home' },
         { id: 'search', label: 'Search', icon: 'search' },
+        { id: 'home', label: 'Home', icon: 'home' },
+        { id: 'library', label: 'Library', icon: 'library' },
         { id: 'now', label: 'Playing', icon: 'queue', badge: true }
       ],
-      foot: [{ id: 'settings', label: 'Settings', icon: 'settings' }]
+      foot: [{ id: 'settings', label: 'Settings', icon: 'settings' }],
+      bar: ['home', 'library', 'search', 'now', 'settings'],
+      status: 'Tube server online'
     },
     line: {
-      name: 'Line', current: 'library', title: 'Library',
+      name: 'Line', glass: true, current: 'home', title: 'Home',
       items: [
-        { id: 'library', label: 'Library', icon: 'library' },
-        { id: 'updates', label: 'Updates', icon: 'updates', badge: 12 },
-        { id: 'history', label: 'History', icon: 'history' },
-        { id: 'browse', label: 'Browse', icon: 'browse' },
+        { id: 'search', label: 'Search', icon: 'search' },
+        { id: 'home', label: 'Home', icon: 'home' },
+        { id: 'manga', label: 'Manga', icon: 'library', badge: 12 },
         { id: 'books', label: 'Books', icon: 'book' }
       ],
-      foot: [{ id: 'settings', label: 'More', icon: 'settings' }]
+      foot: [{ id: 'settings', label: 'Settings', icon: 'settings' }],
+      bar: ['home', 'manga', 'search', 'books', 'settings'],
+      status: 'Line server online'
     }
   };
 
@@ -108,9 +118,10 @@
   var appName = APPS[q('accent')] ? q('accent') : 'terminal';
   var app = APPS[appName];
   var current = q('current') || app.current;
-  var focus = q('focus') || 'search';
+  var focus = q('focus') || 'home';
   document.getElementById('accent').href = '../src/accents/' + appName + '.css';
-  if (q('tv') === '1') document.documentElement.className += ' tv';
+  if (q('tv') === '1') document.documentElement.className += ' tv keys';
+  if (q('open') === '1') document.documentElement.className += ' keys';
   if (q('toast') === '0') document.getElementById('toast').style.display = 'none';
 
   function icon(name) {
@@ -123,14 +134,31 @@
     var count = typeof it.badge === 'number' ? (it.badge > 99 ? '99+' : String(it.badge)) : '';
     var badge = count ? '<span class="nav-badge">' + count + '</span>' : it.badge === true ? '<span class="nav-badge nav-badge-dot"></span>' : '';
     return '<button type="button" class="' + cls + '" data-f="" data-fk="nav-' + it.id + '" tabindex="-1"' + (cur ? ' aria-current="page"' : '') +
-      ' title="' + it.label + '"><span class="nav-icon">' + icon(it.icon) + badge + '</span><span class="nav-label">' + it.label + '</span></button>';
+      ' title="' + it.label + '" style="--nv-bar-order:' + (app.bar.indexOf(it.id) + 1) + '"><span class="nav-icon">' + icon(it.icon) + badge + '</span><span class="nav-label"><span class="nav-label-main">' + it.label + '</span></span></button>';
+  }
+  function footer() {
+    var h = '';
+    h += app.foot.map(function (it) { return button(it, true); }).join('');
+    h += '<div class="nav-status nav-only-rail"><span class="nav-status-col"><span class="nav-dot is-online"></span><span class="nav-clock">21:47</span></span>' +
+      '<span class="nav-label nav-status-text"><span class="nav-label-main">' + app.status + '</span></span></div>';
+    return h;
   }
   function renderNav() {
     var nav = document.getElementById('nav');
-    nav.className = 'nav' + (app.cinematic ? ' nav-cinematic' : '');
-    nav.innerHTML = '<div class="nav-brand"><span class="nav-mark" aria-hidden="true">' + MARKS[appName] + '</span><span class="nav-brand-name">' + app.name + '</span></div>' +
+    nav.className = 'nav nav-glass' + (app.cinematic ? ' nav-cinematic' : '') + (q('open') === '1' ? ' is-open' : '');
+    nav.innerHTML = '<span class="nav-scrim"></span><span class="nav-panel"></span><span class="nav-pill"><span class="nav-pill-tile"></span><span class="nav-pill-row"></span></span><div class="nav-brand"><span class="nav-mark" aria-hidden="true">' + MARKS[appName] + '</span><span class="nav-brand-name">' + app.name + '</span></div>' +
       app.items.map(function (it) { return button(it, false); }).join('') + '<div class="nav-fill"></div>' +
-      app.foot.map(function (it) { return button(it, true); }).join('');
+      footer();
+  }
+  // Nav.tsx's placePill: transform only, from the current item's offsets.
+  function placePill() {
+    var nav = document.getElementById('nav'), pill = nav.querySelector('.nav-pill'), cur = nav.querySelector('.nav-item.is-current');
+    if (!cur || !(cur.offsetWidth > 0)) { pill.style.opacity = '0'; return; }
+    var bar = nav.offsetWidth > nav.offsetHeight;
+    pill.style.width = bar ? cur.offsetWidth + 'px' : '';
+    pill.style.height = bar ? cur.offsetHeight + 'px' : '';
+    pill.style.transform = 'translate(' + (bar ? cur.offsetLeft : 0) + 'px,' + cur.offsetTop + 'px)';
+    pill.style.opacity = '';
   }
 
   function cards(n, kind) {
@@ -157,6 +185,14 @@
       cards(appName === 'line' ? 12 : 8, appName === 'line' ? 'card-box-poster' : 'card-box-square') + '</div></div>';
   }
   renderNav();
+  placePill();
+  window.addEventListener('resize', placePill);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePill);
+  setTimeout(function () { document.getElementById('nav').className += ' is-ready'; }, 50);
+  // Hover peek (Nav.tsx: pointerenter + 160 ms, mouse only).
+  var peek = 0, navEl = document.getElementById('nav');
+  navEl.addEventListener('mouseenter', function () { clearTimeout(peek); peek = setTimeout(function () { navEl.classList.add('is-peek'); }, 160); });
+  navEl.addEventListener('mouseleave', function () { clearTimeout(peek); navEl.classList.remove('is-peek'); });
   // Clicking a tab moves the current marker (shows the bar / pill animation).
   document.getElementById('nav').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.nav-item') : null;
@@ -169,6 +205,7 @@
       all[i].classList.remove('is-focused');
       if (on) all[i].setAttribute('aria-current', 'page'); else all[i].removeAttribute('aria-current');
     }
+    placePill();
   });
 })();
 </script>

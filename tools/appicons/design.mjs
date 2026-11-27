@@ -54,16 +54,29 @@ const CLAUDE_BASE = [19, 11, 5]
 const CLAUDE_GLOW = [84, 46, 31]
 const GLANCE_SHADOW = [190, 205, 228]
 
-/** The tile and glyph colours of an app: Glance's palette at the hue of its accent. */
+/** Share of the identity colour's value the glow reaches (Claude's own glow is much dimmer than its accent). */
+const GLOW_V = 0.9
+
+/**
+ * The tile and glyph colours of an app. The base is Glance's dark tint at the identity hue; the glow is the identity
+ * colour itself (its saturation and value, scaled by GLOW_V) so the tile reads as that colour; the glyph shade is
+ * white pulled toward the hue.
+ */
 export function palette(app) {
-  const hue = rgbToHsv(APPS[app].accent)[0]
-  return { hue, base: tint(CLAUDE_BASE, hue), glow: tint(CLAUDE_GLOW, hue), shade: tint(GLANCE_SHADOW, hue) }
+  const [hue, sat, val] = rgbToHsv(APPS[app].identity)
+  return {
+    hue,
+    base: tint(CLAUDE_BASE, hue),
+    glow: hsvToRgb([hue, sat, Math.min(1, val * GLOW_V)]),
+    shade: tint(GLANCE_SHADOW, hue),
+  }
 }
 
+// `identity` is the first colour of the app's Coolors palette (docs/palettes.md); src/accents/<app>.css derives the UI accent from it.
 export const APPS = {
-  terminal: { name: 'Terminal', accent: rgb('#e9a53f') },
-  tube: { name: 'Tube', accent: rgb('#ff5a52') },
-  line: { name: 'Line', accent: rgb('#7aa7ff') },
+  terminal: { name: 'Terminal', identity: rgb('#477998') },
+  tube: { name: 'Tube', identity: rgb('#6f1a07') },
+  line: { name: 'Line', identity: rgb('#4c956c') },
 }
 
 const STROKE = 44
@@ -86,39 +99,28 @@ const GLYPHS = {
     const bars = xs.map((x, i) => ({ t: 'stroke', pts: [[x, tops[i]], [x, base]], w: STROKE }))
     return { accent: [bars[0], bars[2], bars[3]], light: [bars[1]], nudge: [0, 0] }
   },
-  // Page lines with a bookmark ribbon tucked into the short lines' margin.
-  line: () => {
-    const ys = [164, 244, 324]
-    return {
-      accent: [
-        { t: 'stroke', pts: [[140, ys[0]], [276, ys[0]]], w: STROKE },
-        { t: 'stroke', pts: [[140, ys[1]], [276, ys[1]]], w: STROKE },
-        { t: 'stroke', pts: [[140, ys[2]], [384, ys[2]]], w: STROKE },
-      ],
-      light: [ribbon(324, 116, 392, 278, 30)],
-      nudge: [0, 0],
-    }
-  },
+  // A single hand-drawn-looking squiggle: 2 periods of a sine, horizontal, round caps (a "line").
+  line: () => ({
+    accent: [{ t: 'stroke', pts: squiggle(120, 392, 256, 46, 2), w: STROKE }],
+    light: [],
+    nudge: [0, 0],
+  }),
 }
 
-/** Bookmark ribbon: rectangle with a V notch cut into its bottom edge, corners rounded. */
-function ribbon(x0, y0, x1, y1, notch, r = 10) {
-  // Concave notch, so it is the union of two convex rounded halves meeting at the notch apex.
-  // Each half runs 3r past the middle so its rounded inner corners hide inside the other half.
-  const o = 3 * r
-  const mx = (x0 + x1) / 2
-  const ay = y1 - notch // notch apex
-  return {
-    t: 'union',
-    parts: [
-      roundedPolygon([[x0, y0], [mx + o, y0], [mx + o, ay - (notch * o) / (mx - x0)], [x0, y1]], r),
-      roundedPolygon([[mx - o, y0], [x1, y0], [x1, y1], [mx - o, ay - (notch * o) / (x1 - mx)]], r),
-    ],
+/** Polyline of a sine wave from x0 to x1 around y = cy: `periods` periods, amplitude `amp`, starting downward. */
+function squiggle(x0, x1, cy, amp, periods, n = 72) {
+  const pts = []
+  for (let i = 0; i <= n; i++) {
+    const t = i / n
+    pts.push([x0 + (x1 - x0) * t, cy + amp * Math.sin(2 * Math.PI * periods * t)])
   }
+  return pts
 }
 
 // 'union' is a design-level helper: expand it into separate layers with the same paint.
 const flat = (shapes) => shapes.flatMap((s) => (s.t === 'union' ? s.parts : [s]))
+
+const FIT = [272, 244] // glyph box (w, h) at k = 1 in the 512 grid
 
 /** Glyph shapes centred on (256, 256) and scaled by k about the centre. */
 export function glyph(app, k = 1) {
@@ -128,7 +130,10 @@ export function glyph(app, k = 1) {
   const [x0, y0, x1, y1] = unionBounds([...accent, ...light])
   const dx = C - (x0 + x1) / 2 + g.nudge[0]
   const dy = C - (y0 + y1) / 2 + g.nudge[1]
-  const place = (s) => transform(transform(s, 1, dx - C, dy - C), k, C, C)
+  // Fit every glyph to the same optical box (Glance's glyph is 0.63 x 0.56 of its tile; ours carry heavier strokes,
+  // so the box is a little smaller: 0.58 x 0.52 of the 470-unit tile), then apply the target's own scale k.
+  const fit = Math.min(FIT[0] / (x1 - x0), FIT[1] / (y1 - y0))
+  const place = (s) => transform(transform(s, 1, dx - C, dy - C), k * fit, C, C)
   return { accent: accent.map(place), light: light.map(place) }
 }
 
@@ -224,12 +229,8 @@ const SMALL = {
     { t: 'rect', x: 7, y: 3, w: 2, h: 10, r: 0.5 },
     { t: 'rect', x: 11, y: 9, w: 2, h: 4, r: 0.5 },
   ],
-  line: () => [
-    { t: 'rect', x: 3, y: 3.5, w: 6, h: 2, r: 0.5 },
-    { t: 'rect', x: 3, y: 7.5, w: 6, h: 2, r: 0.5 },
-    { t: 'rect', x: 3, y: 11.5, w: 10.5, h: 2, r: 0.5 },
-    ribbon(10, 2, 13.5, 10, 1.6, 0.35),
-  ],
+  // A 2-px wave, ~1.5 periods on the grid: round-capped polyline (drawn as a stroke, not snapped).
+  line: () => [{ t: 'stroke', pts: squiggle(3.5, 12.5, 8, 2.1, 1.5, 48), w: 2 }],
 }
 
 function smallGlyph(app, size, inset) {
@@ -243,6 +244,7 @@ function smallGlyph(app, size, inset) {
       const y1 = snap(inset + (s.y + s.h) * k)
       return { t: 'rect', x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0), r: Math.min(s.r * k, 1.2) }
     }
+    if (s.t === 'stroke') return { t: 'stroke', pts: s.pts.map(([x, y]) => [inset + x * k, inset + y * k]), w: s.w * k }
     if (s.t === 'poly') return { t: 'poly', pts: s.pts.map(([x, y]) => [inset + x * k, inset + y * k]), r: s.r * k }
     return roundedPolygon(s.pts.map(([x, y]) => [inset + x * k, inset + y * k]), s.r * k)
   })

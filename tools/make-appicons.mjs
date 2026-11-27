@@ -33,9 +33,9 @@ const TRAY_SIZES = [16, 20, 24, 32]
 const appIcoPng = (app, size) => (size < 48 ? png(smallScene(app, size, 'tile'), size) : png(tileScene(app), size))
 
 // Glyph-proportion presets per target (glyph scale inside the 512 grid).
-const K_MASKABLE = 0.74 // inside the 80% safe circle with room to spare
-const K_APPLE = 0.9
-const K_TIZEN = 0.9
+const K_MASKABLE = 0.98 // glyph corners at ~0.9 of the 80% safe circle
+const K_APPLE = 1
+const K_TIZEN = 1
 
 function write(path, data) {
   mkdirSync(dirname(path), { recursive: true })
@@ -62,7 +62,7 @@ for (const app of apps) {
   // Tizen: config.xml <icon src="icon.png"/>; the launcher scales it, a square full-bleed image survives
   // Smart Hub's squircle mask. Seller Office artwork (512x423 RGB, 1920x1080 RGBA logo + RGB background).
   out('tizen/icon.png', png(bleedScene(app, { k: K_TIZEN }), 512, 512, { opaque: true }))
-  out('tizen/store-logo-512x423.png', png(wideScene(app, 512, 423, { k: 0.74 }), 512, 423, { opaque: true }))
+  out('tizen/store-logo-512x423.png', png(wideScene(app, 512, 423, { k: 0.88 }), 512, 423, { opaque: true }))
   out('tizen/store-logo-1920x1080.png', encodePng(1920, 1080, rasterize(wideScene(app, 1920, 1080, { k: 1.6, glyphOnly: true }), 1920, 1080, { ss: 4 })))
   out('tizen/store-bg-1920x1080.png', encodePng(1920, 1080, rasterize({ ...wideScene(app, 1920, 1080), layers: wideScene(app, 1920, 1080).layers.slice(0, 2) }, 1920, 1080, { ss: 1 }), { opaque: true }))
 
@@ -97,7 +97,7 @@ function previewHtml() {
     `<figure><img src="${src}" width="${size}" height="${size}"${cls ? ` class="${cls}"` : ''} alt=""><figcaption>${cap}</figcaption></figure>`
   const col = (app) => {
     const a = APPS[app]
-    const accent = hexc(a.accent)
+    const accent = hexc(a.identity)
     const m = mark(app)
     return `<section class="app" style="--accent:${accent}">
   <h2><span class="m" style="width:22px;height:22px">${m}</span>${a.name} <code>${accent}</code></h2>
