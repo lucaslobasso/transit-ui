@@ -13,6 +13,9 @@
   document.documentElement.setAttribute('data-theme', /[?&]theme=light/.test(location.search) ? 'light' : 'dark');
 </script>
 <link rel="stylesheet" href="../src/base.css">
+<!-- Web-only blur (the apps import it behind !__TIZEN__). ?tv=1 adds html.tv: the no-blur base. -->
+<link rel="stylesheet" href="../src/glass.web.css">
+<script>if (/[?&]tv=1/.test(location.search)) document.documentElement.classList.add('tv');</script>
 <style>
   /* Specimen layout only (not part of the system). */
   body { padding: var(--s6) var(--pad) var(--s7); }
@@ -40,7 +43,12 @@
   .thumb { width: 22rem; }
   .art { background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.55), var(--surface-2) 70%); }
   .panel { padding: var(--s4); border-radius: var(--r-lg); background: var(--surface-1); }
-  .demo-stage { position: relative; height: 34rem; border-radius: var(--r-lg); overflow: hidden; background: var(--surface-2); transform: translateZ(0); }
+  .demo-stage { position: relative; height: 34rem; border-radius: var(--r-lg); overflow: hidden; transform: translateZ(0);
+    /* Something colourful behind the glass, like the artwork in the apps. */
+    background: radial-gradient(circle at 20% 30%, rgba(var(--accent-rgb), 0.9), rgba(var(--accent-rgb), 0) 40%),
+      radial-gradient(circle at 75% 65%, rgba(var(--secondary-rgb), 0.7), rgba(var(--secondary-rgb), 0) 45%),
+      radial-gradient(circle at 60% 15%, rgba(var(--danger-rgb), 0.6), rgba(var(--danger-rgb), 0) 35%), var(--surface-2); }
+  .glass-demo { position: absolute; padding: var(--s3) var(--s4); }
   /* Overlays are position:fixed; translateZ on the stage makes them stay inside it here. */
   .demo-stage .sheet-backdrop, .demo-stage .sheet, .demo-stage .dialog, .demo-stage .toast { animation: none; }
   .demo-stage .sheet { left: var(--s4); right: var(--s4); width: auto; max-height: 30rem; }
@@ -241,6 +249,20 @@
   </div>
 </section>
 
+<!-- ---- glass ---- -->
+<section class="sp-section">
+  <h2>Acrylic glass (.glass, .glass-bar, .glass-pill, .glass-glow)</h2>
+  <span class="sp-label">Blurred on the web (glass.web.css); ?tv=1 shows the TV / Chromium 63 base: translucent fill, sheen, 1px edge, shadow</span>
+  <div class="demo-stage">
+    <div class="glass glass-glow glass-demo" style="left: var(--s4); top: var(--s4); width: 30rem;">
+      <div class="sheet-title">Now playing</div><div class="sheet-sub">.glass.glass-glow &middot; panels, cards over art</div>
+      <div class="actions" style="margin-top: var(--s3)"><button class="btn btn-primary" data-f>Play</button><button class="btn btn-secondary" data-f>Queue</button><button class="btn" data-f>More</button></div>
+    </div>
+    <span class="glass-pill glass-demo" style="right: var(--s4); top: var(--s4); padding: 0.4rem 1.1rem;">12:34 &middot; .glass-pill</span>
+    <div class="glass-bar glass-glow glass-demo" style="left: 0; right: 0; bottom: 0;">.glass-bar.glass-glow &middot; player bar, OSD strip, reader toolbar</div>
+  </div>
+</section>
+
 <!-- ---- reading ---- -->
 <section class="sp-section">
   <h2>.reading-font (EPUB text, never Fira Code)</h2>
@@ -249,7 +271,7 @@
 
 <script>
   // Swatches: read the live token values so they follow the accent switcher.
-  var TOKENS = ['--bg','--surface-1','--surface-2','--surface-3','--line','--glass','--glass-strong','--text','--text-2','--muted','--accent','--on-accent','--focus','--danger','--on-danger','--success','--warning'];
+  var TOKENS = ['--bg','--surface-1','--surface-2','--surface-3','--line','--glass','--glass-strong','--text','--text-2','--muted','--accent-identity','--accent','--on-accent','--focus','--secondary','--on-secondary','--danger','--on-danger','--success','--warning'];
   function renderSwatches() {
     var cs = getComputedStyle(document.documentElement), html = '';
     for (var i = 0; i < TOKENS.length; i++) {

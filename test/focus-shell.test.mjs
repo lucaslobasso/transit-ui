@@ -4,7 +4,7 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   beyond, closestWith, entryTarget, forgetMainFocus, groupEntry, inReach, inShell, isBaseScope, keepInGroup,
-  lastMainFocus, moveTargets, rememberMainFocus, returnTarget, shellCandidates, shellMove,
+  lastMainFocus, moveTargets, rememberMainFocus, returnTarget, shellCandidates, shellMove, trackGroupFocus,
 } from '../src/focus-shell.ts'
 
 // ---- fake DOM ------------------------------------------------------------------------------
@@ -304,4 +304,29 @@ test('bar: Left/Right along the bar stay in the bar', () => {
   assert.equal(shellMove(t1, 'left', screen, true, pickNext, doc), t0)
   assert.equal(shellMove(t0, 'left', screen, true, pickNext, doc), null)
   assert.equal(shellMove(t1, 'right', screen, true, pickNext, doc), null)
+})
+
+test('trackGroupFocus: the open class follows focus in and out of the group', () => {
+  const group = new El('nav', { 'data-f-group': 'nav' })
+  const item = new El('item', { 'data-f': '' })
+  const other = new El('card', { 'data-f': '' })
+  group.add(item)
+  const handlers = {}
+  const classes = new Set()
+  group.addEventListener = (t, fn) => { handlers[t] = fn }
+  group.removeEventListener = (t) => { delete handlers[t] }
+  group.classList = { add: (c) => classes.add(c), remove: (c) => classes.delete(c) }
+  const off = trackGroupFocus(group)
+  handlers.focusin({})
+  assert.ok(classes.has('is-open'))
+  handlers.focusout({ relatedTarget: item })
+  assert.ok(classes.has('is-open'), 'moving inside the group keeps it open')
+  handlers.focusout({ relatedTarget: other })
+  assert.ok(!classes.has('is-open'), 'leaving for the content closes it')
+  handlers.focusin({})
+  handlers.focusout({ relatedTarget: null })
+  assert.ok(!classes.has('is-open'), 'blur to nothing closes it')
+  handlers.focusin({})
+  off()
+  assert.ok(!classes.has('is-open') && !handlers.focusin, 'uninstall removes the class and listeners')
 })

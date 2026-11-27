@@ -11,6 +11,9 @@
 // Stricter than assemble.mjs on one point: any `gap` / `row-gap` / `column-gap` is an error,
 // because CLAUDE.md says to use `grid-gap` (and margins in flexbox); `grid-gap`,
 // `grid-row-gap` and `grid-column-gap` are allowed.
+// Web-only stylesheets (file name *.web.css, e.g. src/glass.web.css) may use backdrop-filter:
+// the apps import them behind `if (!__TIZEN__)`, so they never reach a TV bundle. Every other
+// rule still applies to them.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -63,11 +66,15 @@ function position(text, offset) {
   return `${line}:${offset - last}`
 }
 
-/** Returns [{ offset, message }] for one stylesheet's text. */
-export function lintCss(text) {
+/** True for a web-only stylesheet (never in a TV build): backdrop-filter is allowed there. */
+export const isWebOnly = (file) => /\.web\.css$/i.test(file || '')
+
+/** Returns [{ offset, message }] for one stylesheet's text. `opts.webOnly` allows backdrop-filter. */
+export function lintCss(text, opts = {}) {
   const src = blank(text)
   const hits = []
   for (const [re, message] of RULES) {
+    if (opts.webOnly && /^backdrop-filter/.test(message)) continue
     re.lastIndex = 0
     let m
     while ((m = re.exec(src))) {
@@ -129,7 +136,7 @@ if (isMain) {
   let count = 0
   for (const f of files) {
     const text = readFileSync(f, 'utf8')
-    for (const h of lintCss(text)) {
+    for (const h of lintCss(text, { webOnly: isWebOnly(f) })) {
       count++
       console.error(`${relative(process.cwd(), f)}:${position(text, h.offset)}: ${h.message}`)
     }

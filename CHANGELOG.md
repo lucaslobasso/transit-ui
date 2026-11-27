@@ -1,5 +1,106 @@
 # Changelog
 
+## 0.3.2 (2026-11-27)
+
+Nav order and a lighter footer. Apps re-sync, reorder their items and pass `barOrder` (docs/integration.md section 1).
+
+- **Order** (Terminal, Tube, Line): the rail and drawer run app mark, Search, the app's tabs, then Settings pinned last,
+  directly above the clock + status. New `barOrder` prop (phone bar only: flex `order` through `--nv-bar-order`; the
+  rail, the TV and the DOM / focus order are unchanged) and `centerOrder(ids, center)` (new `src/nav-order.ts`,
+  re-exported by Nav.tsx, tested in test/nav-order.test.mjs), which puts Search in the bar's middle slot (5 slots: two
+  tabs, Search, two tabs ending with Settings).
+- **Removed** the 0.3.1 `media` (now-playing mini: art, progress ring, play/pause) and `avatar` footer kinds, their CSS
+  (`.nav-media*`, `.nav-ring*`, `.nav-user`, `.nav-avatar*`, `.nav-label-sub`, `.nav-label-bar`) and `initialsOf`. No
+  app used them any more: Tube and Terminal have their own player bars, and the profile / account lives in each app's
+  Settings. The footer is Settings plus the clock and status.
+- Demo: nav.html shows the new order on the rail and the phone bar.
+
+## 0.3.1 (2026-11-27)
+
+The navigation redesign ("C on B's rail, tinted glass") and the whole palette at work. Apps re-sync and pass the new
+footer props in `Main` (docs/integration.md section 1); nothing else is required.
+
+- **Rail**: a full-height glass edge rail, `--rail-w` 7.2rem (was 8rem), icons only. The current item is marked by one
+  gliding accent pill (`.nav-pill`, moved with `transform` from the current button's offset in a layout effect,
+  recomputed on render, resize and font load) plus an accent edge bar. Tinted glass: the panel is `--nav-tint` (each
+  app's palette gradient) over the glass fill; the pill glows in the accent.
+- **Drawer**: focus inside the rail opens it: a `--drawer-w` (26rem) panel slides over the content (transform only, no
+  reflow of the page), with the app name, every label and the footer details, and a scrim dims the content (opacity).
+  On the TV (`html.tv`) by `:focus-within` / `.is-open` (new focus-shell `trackGroupFocus`, so the d-pad drives it),
+  opaque (no blur). On the web, keyboard focus (`html.keys`) or the mouse resting on the rail (160 ms, `.is-peek`,
+  mouse pointers only) opens it as a peek; leaving closes it. The open drawer lifts to `--z-sheet` (over player bars)
+  and drops back once it has slid shut.
+- **Alignment**: icons sit absolutely in a 5.2rem tile 1rem from the edge, so the icon column is the rail's centre
+  line at rest and in the drawer; labels are one column 6.4rem from the edge, flex-centred on the tile and corrected by
+  Fira Code's cap offset (0.062em); the brand mark, media disc, avatar and clock share the icon column, the brand name
+  and status text the label column. Measured on the real apps: < 0.75 css px drift.
+- **Footer kinds** (all optional, backward compatible): `media` (now-playing mini: art, progress ring via
+  `bindProgress` with no re-render per tick, play/pause chip; Enter toggles), `avatar` (initials or picture, colour;
+  Enter calls `onSelect`), `status` (`online` true/false/null + text) and `clock` (HH:MM, updates each minute).
+  Exported helpers `initialsOf`, `clockText`. `variant` now picks the panel: `glass`/`cinematic` (tinted glass),
+  `default` (the same panel on an opaque surface).
+- **Phone bar** (<900px): a floating glass bar (`--tabbar-h` 6.6rem, 0.8rem in from the sides, above the safe area)
+  with labels; the current tab sits in a raised glass lens (the same pill, sized to the slot). Every slot has the same
+  2.2rem icon box and one 1.2rem label line, so labels share a baseline.
+- **Palette roles**: new tokens `--paper` / `--on-paper` (+ `-rgb`), `--warm` (+ `-rgb`), `--progress-fill`,
+  `--nav-tint`, set by every theme; `--bg-ambient` is now a two/three-colour palette wash per app. Terminal: surfaces
+  are Coffee Bean itself (surface-2 `#291f1e`), Tea Green is paper and the progress fill, Brown Red the warm tone.
+  Tube: Ivory Mist paper, Molten Lava warm. Line: Light Yellow paper, Turf Green warm, progress Turf into Sea Green.
+  base.css: `.progress-fill` uses `--progress-fill`; new `.badge-paper`. docs/palettes.md maps every colour to its role.
+- **glass.web.css**: the blur moves to `.nav-glass .nav-panel` (rail, drawer and phone bar); still web builds only.
+- Tests: theme-contrast checks paper / on-paper, paper and progress fills on bg, text over warm; focus-shell tests
+  `trackGroupFocus`. Demo: nav.html renders the 0.3.1 markup (`?open=1`, hover peek, gliding pill).
+
+## 0.3.0 (2026-11-27)
+
+Each app's whole palette in its theme, acrylic glass, and a finishing pass. Apps re-sync and opt into the blur in
+`main.tsx` (docs/integration.md section 10).
+
+- **Per-app themes**: `src/accents/<app>.css` now sets the neutrals, text tone and secondary / semantic roles from the
+  app's palette (docs/palettes.md, with contrast). Terminal: Coffee Bean neutrals, Tea Green secondary + success,
+  Brown Red danger (`#e5636d`). Tube: Dark Coffee neutrals, Ivory Mist text, Platinum secondary, and the accent moves
+  from red `#e8360f` to an ember orange `#ef6a2a` while its danger becomes a rose `#f2679b`, so accent and danger no
+  longer look alike. Line: Onyx neutrals, Light Yellow text, Turf Green secondary.
+- **New tokens**: `--surface-1-rgb..3-rgb`, `--accent-identity(-rgb)` defaults, `--secondary`, `--secondary-rgb`,
+  `--on-secondary`, `--on-success`, `--r-xl`, `--bg-ambient`, the glass set (`--glass-fill`, `-fill-strong`,
+  `-fill-bar`, `--glass-edge`, `--glass-highlight`, `--glass-sheen`, `--glass-glow`, `--glass-shadow`, `--glass-blur`,
+  `--glass-saturate`); `--shadow-1..3` are two-layer shadows.
+- **Acrylic glass**: base.css `.glass`, `.glass-bar` (+ `.glass-bar-top`), `.glass-pill`, `.glass-glow`,
+  `.bg-ambient`; `.sheet`, `.dialog` and `.toast-body` are glass (translucent tinted fill, sheen, 1px light edge, soft
+  shadow; no blur, so Chromium 63 / TV draw it as is). nav.css `.nav-glass` (`<Nav variant="glass">`) and a glass
+  phone bar for every variant. New `src/glass.web.css`: backdrop blur + saturate and thinner fills inside `@supports`,
+  for web builds only (`if (!__TIZEN__) import(...)`), off under `html.tv` and `html.glass-off`, solid fills for
+  `prefers-reduced-transparency`.
+- **Polish**: sheets and dialogs on `--r-xl`; dialogs pop in (opacity + scale); buttons get a top highlight, the
+  primary a sheen and an accent-tinted shadow; `.btn-secondary`, `.badge-secondary`; selected chips use the secondary
+  colour (was the text colour); cards get a 1px light edge and a glass sheen on focus / hover (opacity only); the
+  current rail item gets a tinted pill; danger dialogs and buttons get a tinted edge.
+- **lint-css**: `backdrop-filter` is allowed in `*.web.css` files only (`isWebOnly`, `lintCss(text, { webOnly })`).
+- Demo: specimen has a glass section over a colourful stage (`?tv=1` shows the no-blur base) and the new swatches;
+  nav.html shows Tube and Line with the glass rail.
+
+## 0.2.2 (2026-11-23)
+
+Icon glyph size, Line's glyph, and the apps' own palettes.
+
+- **Palettes**: each app has a Coolors palette (`docs/palettes.md`); colour 1 is the identity colour: Terminal
+  Cerulean `#477998`, Tube Molten Lava `#6f1a07`, Line Sea Green `#4c956c` (were amber, coral, blue). The four colours
+  are stored as `--palette-1..4` in `src/accents/<app>.css` (not used yet).
+- **Accents**: `--accent-identity` (+ `-rgb`) is the exact identity colour; `--accent` is the same hue lightened for the
+  dark UI (>= 4.5:1 on `--bg`, >= 3:1 on `--surface-3`), with `--accent-rgb`, `--on-accent` (dark, tinted) and
+  `--focus` rederived. `tokens.css` defaults follow Terminal's.
+- **Icon tile**: the glow is now the identity colour itself (its saturation and value x 0.9) instead of Glance's dim
+  brown moved to the hue, so each tile reads as its colour; base and glyph shade keep Glance's tint at the identity
+  hue. `APPS[app].accent` in design.mjs is now `identity`.
+
+- **Line's glyph is a squiggle**: one smooth sine-like stroke (2 periods, round caps, the same 44-unit stroke as the
+  other glyphs) instead of text lines + bookmark. Small sizes (tray 16-32, .ico 16-32) draw it as a 2-px round-capped
+  wave on the pixel grid.
+- **Glyph size matches Glance's**: all three glyphs are fitted to one optical box (272 x 244 of the 512 grid, 0.58 x 0.52
+  of the tile; Glance's sun + cloud measures 0.63 x 0.56 of its tile, and ours have heavier strokes), centred by
+  bounds, so margins are equal across Terminal, Tube and Line. Maskable, Apple, Tizen and the store logo get matching
+  proportions (maskable stays inside the safe circle).
+
 ## 0.2.1 (2026-11-23)
 
 App icons in Taskbar Glance's style (the Claude Taskbar / Glance tile) instead of the accent glyph on a neutral tile.

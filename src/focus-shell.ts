@@ -294,3 +294,32 @@ export function keepInGroup(from: HTMLElement, next: HTMLElement, dir: Dir, pick
   const j = pick(rect(from), items.map(rect), dir)
   return j < 0 ? null : items[j]
 }
+
+// ---- (e) the open nav drawer (0.3.1) ----------------------------------------------------------
+
+/** The class trackGroupFocus puts on a group while focus is inside it (nav.css opens the drawer). */
+export const GROUP_OPEN_CLASS = 'is-open'
+
+/**
+ * Keeps `cls` on `group` while focus is inside it: added on focusin, removed when focus leaves
+ * for an element outside the group or for nothing (relatedTarget null). The d-pad moves real
+ * focus (focus.ts focusEl), so Left into the rail opens the drawer and Right out of it closes it;
+ * nav.css pairs the class with :focus-within. Returns the uninstaller. Nav.tsx calls it on its
+ * root; an app never needs to.
+ */
+export function trackGroupFocus(group: HTMLElement, cls?: string): () => void {
+  const c = cls || GROUP_OPEN_CLASS
+  const on = () => group.classList.add(c)
+  const off = (e: FocusEvent) => {
+    const to = e.relatedTarget as Node | null
+    if (!to || !group.contains(to)) group.classList.remove(c)
+  }
+  group.addEventListener('focusin', on)
+  group.addEventListener('focusout', off as EventListener)
+  if (typeof document !== 'undefined' && group.contains(document.activeElement)) on()
+  return () => {
+    group.removeEventListener('focusin', on)
+    group.removeEventListener('focusout', off as EventListener)
+    group.classList.remove(c)
+  }
+}
