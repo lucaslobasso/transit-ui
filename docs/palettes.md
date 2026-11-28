@@ -38,10 +38,13 @@ lifted from `#958a85` so it keeps 4.5:1 on the Coffee Bean surface). Accent on s
 
 | # | Name | Hex | Role |
 |---|------|-----|------|
-| 1 | Molten Lava | `#6f1a07` | identity (icon, glows); too dark for a UI accent. `--warm`: the deep pool in the ambient light, under art backdrops, the player bar and drawer tint |
+| 1 | Molten Lava | `#6f1a07` | identity; too dark for a UI accent. `--warm`: the deep pool in the ambient light, under art backdrops, the player bar and drawer tint |
 | 2 | Ivory Mist | `#f7f3e3` | `--text` (17.03:1); text-2 `#d2cbba` (11.71:1), muted `#9a9081` (6.02:1). `--paper` with Dark Coffee text (14.16:1): the playing track row, the Library title |
 | 3 | Platinum | `#ecf0f1` | `--secondary` (selected chips): 16.50:1, on it Dark Coffee 13.72:1 |
 | 4 | Dark Coffee | `#2b2118` | neutrals: bg `#14100c`, surfaces `#1c1611` `#261e17` `#322820`; `--on-secondary` |
+
+**Icon tile.** Molten Lava is near-black, so the app icon's tile is tinted to the ember accent `#ef6a2a` (`tile` in
+tools/appicons/design.mjs) rather than to the identity: the icon reads as the app's orange-red.
 
 **Accent vs danger.** 0.2.2 lightened Molten Lava to a red `#e8360f` (hue 11), which sat next to `--danger` `#ef6f62`
 (hue 5): a selected item and an error looked alike. 0.3.0 moves the accent to the lava's glowing ember, an orange

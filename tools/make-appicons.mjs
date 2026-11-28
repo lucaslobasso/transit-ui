@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rasterize, toSvg } from './appicons/scene.mjs'
 import { encodePng, encodeIco, inspectIco, inspectPng } from './appicons/png.mjs'
-import { APPS, NEUTRAL, TILE_VIEWBOX, tileScene, bleedScene, wideScene, smallScene } from './appicons/design.mjs'
+import { APPS, NEUTRAL, TILE_VIEWBOX, tileScene, bleedScene, wideScene, trayView } from './appicons/design.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const outRoot = join(root, 'appicons')
@@ -27,10 +27,11 @@ for (const a of apps) {
 const ss = (size) => (size <= 64 ? 8 : size <= 256 ? 6 : 5) // supersamples per axis
 const png = (scene, w, h = w, opts = {}) => encodePng(w, h, rasterize(scene, w, h, { ss: ss(Math.min(w, h)), ...opts }), opts)
 
-// Full-glyph tile down to 48 px; below that the pixel-grid redraw takes over.
+// Every entry is the same vector icon, supersampled down (no separate small-size glyph).
 const ICO_SIZES = [16, 24, 32, 48, 64, 256]
 const TRAY_SIZES = [16, 20, 24, 32]
-const appIcoPng = (app, size) => (size < 48 ? png(smallScene(app, size, 'tile'), size) : png(tileScene(app), size))
+const appIcoPng = (app, size) => png(tileScene(app), size)
+const trayPng = (app, size) => png(tileScene(app), size, size, { view: trayView(size) })
 
 // Glyph-proportion presets per target (glyph scale inside the 512 grid).
 const K_MASKABLE = 0.98 // glyph corners at ~0.9 of the 80% safe circle
@@ -68,7 +69,7 @@ for (const app of apps) {
 
   out(`${app}.ico`, encodeIco(ICO_SIZES.map((size) => ({ size, png: appIcoPng(app, size) }))))
 
-  const tray = TRAY_SIZES.map((size) => ({ size, png: png(smallScene(app, size, 'tray'), size) }))
+  const tray = TRAY_SIZES.map((size) => ({ size, png: trayPng(app, size) }))
   for (const t of tray) out(`tray-${t.size}.png`, t.png)
   out('tray.ico', encodeIco(tray))
 
@@ -97,7 +98,7 @@ function previewHtml() {
     `<figure><img src="${src}" width="${size}" height="${size}"${cls ? ` class="${cls}"` : ''} alt=""><figcaption>${cap}</figcaption></figure>`
   const col = (app) => {
     const a = APPS[app]
-    const accent = hexc(a.identity)
+    const accent = hexc(a.tile ?? a.identity)
     const m = mark(app)
     return `<section class="app" style="--accent:${accent}">
   <h2><span class="m" style="width:22px;height:22px">${m}</span>${a.name} <code>${accent}</code></h2>

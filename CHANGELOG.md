@@ -37,6 +37,18 @@ work. Apps re-sync; the Windows app mounts `WindowControls` (docs/integration.md
   0.8 right of its hub); `check-circle`'s tick is centred in its circle.
 - Tests: theme-contrast checks `--nav-surface` (text, muted, secondary badges on it, distinct
   from `--bg`) and paper as text; keys-mode tests the mouse-move rule.
+- **Colour**: the tile is tinted to Tube's UI accent, the ember `#ef6a2a` (`APPS.tube.tile`), instead of the near-black
+  Molten Lava identity, so the icon reads as the app's orange-red. Terminal and Line are unchanged.
+- **Glyph**: a plain round pipe entering from the top-right at 40 degrees (radius 74, diameter about 31% of the tile), overflowing the tile (clipped to the tile
+  squircle on every output, SVGs via clipPath; the maskable and Tizen icons bleed to the frame) and ending lower-left in
+  an open elliptical mouth with a thin rim and a dark hollow, with two lengthwise shade strips so it reads round. It
+  replaces the equalizer bars. Regenerated `appicons/tube/**`.
+- **Small sizes** (Terminal, Tube, Line): the pixel-grid small glyphs are gone. Tray 16/20/24/32 and every .ico entry are
+  the same vector icon as favicon.svg / icon-512, supersampled down, so the glyph keeps its size and position at every
+  size (the old small Terminal / Line glyphs were about 20% wider and 50% taller than the favicon's). New
+  `tools/appicon-ratios.mjs` measures glyph-to-tile ratios of every raster; test/appicons.test.mjs fails when a size
+  differs from icon-512 by more than 0.03 (1 px below 33 px). Terminal and Line .ico / tray files change; their apps
+  re-sync.
 
 ## 0.3.2 (2026-11-27)
 
