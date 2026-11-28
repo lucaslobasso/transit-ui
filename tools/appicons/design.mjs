@@ -9,11 +9,10 @@
 //     bottom half; the shade is white pulled toward the tile's hue. 44-unit strokes / 30-unit corner radii,
 //     fitted to the same optical box (~280 x 210) and centred by its bounds. Its two parts (the old accent and
 //     light elements) are separate shapes, so no gap is needed between them.
-//   - small glyph: a 16-unit pixel-grid redraw (2-px bars) for 16-32 px, white on the same tinted tile.
+//   - small sizes: the same icon downscaled (supersampled), never a separate glyph.
 import { roundedPolygon, unionBounds, transform, transformPaint, phi } from './scene.mjs'
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
 
 export const NEUTRAL = {
   bg: rgb('#0e1015'),
@@ -63,7 +62,7 @@ const GLOW_V = 0.9
  * white pulled toward the hue.
  */
 export function palette(app) {
-  const [hue, sat, val] = rgbToHsv(APPS[app].identity)
+  const [hue, sat, val] = rgbToHsv(APPS[app].tile ?? APPS[app].identity)
   return {
     hue,
     base: tint(CLAUDE_BASE, hue),
@@ -73,9 +72,11 @@ export function palette(app) {
 }
 
 // `identity` is the first colour of the app's Coolors palette (docs/palettes.md); src/accents/<app>.css derives the UI accent from it.
+// `tile` (optional) is the colour the icon tile is tinted to when the identity is too dark to read as the app's colour:
+// Tube's Molten Lava is near-black, so its tile uses the UI accent (ember, src/accents/tube.css --accent).
 export const APPS = {
   terminal: { name: 'Terminal', identity: rgb('#477998') },
-  tube: { name: 'Tube', identity: rgb('#6f1a07') },
+  tube: { name: 'Tube', identity: rgb('#6f1a07'), tile: rgb('#ef6a2a') },
   line: { name: 'Line', identity: rgb('#4c956c') },
 }
 
@@ -91,20 +92,75 @@ const GLYPHS = {
     light: [{ t: 'stroke', pts: [[330, 348 - STROKE / 2], [398, 348 - STROKE / 2]], w: STROKE }],
     nudge: [6, 0], // the triangle's mass sits left of its bounds centre
   }),
-  // Equalizer: four bottom-aligned bars, the tallest one lit.
-  tube: () => {
-    const base = 352 - STROKE / 2
-    const xs = [148, 220, 292, 364]
-    const tops = [250, 140, 196, 276]
-    const bars = xs.map((x, i) => ({ t: 'stroke', pts: [[x, tops[i]], [x, base]], w: STROKE }))
-    return { accent: [bars[0], bars[2], bars[3]], light: [bars[1]], nudge: [0, 0] }
-  },
   // A single hand-drawn-looking squiggle: 2 periods of a sine, horizontal, round caps (a "line").
   line: () => ({
     accent: [{ t: 'stroke', pts: squiggle(120, 392, 256, 46, 2), w: STROKE }],
     light: [],
     nudge: [0, 0],
   }),
+}
+
+// ---------- Tube: a pipe overflowing the tile ----------
+
+/** Convex polygon sampled from an ellipse centred (cx, cy): semi-axis `a` along unit vector `n`, `b` along `u`. */
+const ellipsePoly = (cx, cy, a, b, n, u, steps = 64) =>
+  Array.from({ length: steps }, (_, i) => {
+    const t = (i / steps) * Math.PI * 2
+    return [cx + a * Math.cos(t) * n[0] + b * Math.sin(t) * u[0], cy + a * Math.cos(t) * n[1] + b * Math.sin(t) * u[1]]
+  })
+
+// Pipe variants: `angle` (degrees above horizontal, toward the top-right), `r` radius, `ratio` mouth ellipse
+// minor/major, `m` the mouth centre in the 512 grid (tile centre = 256).
+export const PIPE_VARIANTS = {
+  p40: { angle: 40, r: 92, ratio: 0.42, m: [186, 330] },
+  s15: { angle: 40, r: 78, ratio: 0.42, m: [196, 318] },
+  s20: { angle: 40, r: 74, ratio: 0.42, m: [200, 314] },
+  p35: { angle: 35, r: 98, ratio: 0.34, m: [182, 322] },
+  p45: { angle: 45, r: 86, ratio: 0.52, m: [190, 326] },
+}
+let pipeVariant = 's20'
+/** Picks the variant Tube's pipe is built from (the generator applies the default; the variants sheet tries the rest). */
+export const usePipeVariant = (name) => {
+  if (!PIPE_VARIANTS[name]) throw new Error(`unknown pipe variant ${name}`)
+  pipeVariant = name
+}
+
+/**
+ * The pipe's shapes in the 512 grid scaled by `k` about the centre and:
+ * silhouette (rod + mouth ellipse), the rim, the hollow, and two lengthwise shade strips. `len` is long enough to leave
+ * every canvas.
+ */
+function pipeShapes({ angle, r, ratio, m }, k, mix2 = {}, len = 2400) {
+  const th = (angle * Math.PI) / 180
+  const u = [Math.cos(th), -Math.sin(th)] // along the pipe, toward the top-right
+  const n = [Math.sin(th), Math.cos(th)] // across it (down-right)
+  const S = (p) => [C + (p[0] - C) * k, C + (p[1] - C) * k]
+  const [mx, my] = S(m)
+  r *= k
+  const b = r * ratio
+  const at = (s, t) => [mx + u[0] * s + n[0] * t, my + u[1] * s + n[1] * t]
+  const rod = { t: 'poly', pts: [at(0, -r), at(len, -r), at(len, r), at(0, r)], r: 0 }
+  const mouth = { t: 'poly', pts: ellipsePoly(mx, my, r, b, n, u), r: 0 }
+  const rim = Math.max(2, 13 * k * (mix2.rim ?? 1))
+  const hollow = { t: 'poly', pts: ellipsePoly(mx + u[0] * b * 0.12, my + u[1] * b * 0.12, r - rim, b - rim * 0.7, n, u), r: 0 }
+  const strip = (t0, t1) => ({ t: 'poly', pts: [at(0, t0 * r), at(len, t0 * r), at(len, t1 * r), at(0, t1 * r)], r: 0 })
+  return { rod, mouth, hollow, low: strip(0.3, 1), high: strip(-1, -0.62), mx, my, r, b }
+}
+
+function pipeLayers(app, k, clip, f = 1) {
+  const { base, shade } = palette(app)
+  const g = pipeShapes(PIPE_VARIANTS[pipeVariant], k)
+  const top = C - TILE.a * k
+  const paint = { t: 'depth', y0: top, y1: g.my + g.r, light: WHITE, dark: shade, sigma: 16.8 * k, shapes: [g.rod, g.mouth] }
+  const L = (shape, p, extra = {}) => ({ shape, paint: p, ...(clip ? { clip } : {}), ...extra })
+  const dim = (c, s) => c.map((v) => Math.round(v * s))
+  return [
+    L(g.rod, paint),
+    L(g.low, { t: 'solid', c: shade, a: 0.5 }),
+    L(g.high, { t: 'solid', c: shade, a: 0.22 }),
+    L(g.mouth, paint),
+    L(g.hollow, { t: 'solid', c: dim(base, 0.7) }),
+  ]
 }
 
 /** Polyline of a sine wave from x0 to x1 around y = cy: `periods` periods, amplitude `amp`, starting downward. */
@@ -137,7 +193,8 @@ export function glyph(app, k = 1) {
   return { accent: accent.map(place), light: light.map(place) }
 }
 
-function glyphLayers(app, k) {
+function glyphLayers(app, k, clip) {
+  if (app === 'tube') return pipeLayers(app, k, clip)
   const g = glyph(app, k)
   const shapes = [...g.accent, ...g.light]
   const [, y0, , y1] = unionBounds(shapes)
@@ -187,7 +244,7 @@ export function tileScene(app, { k = 1 } = {}) {
   return {
     w: 512,
     h: 512,
-    layers: [...background(app, TILE, C - TILE.a, C - TILE.b, 2 * TILE.a), ...glyphLayers(app, k)],
+    layers: [...background(app, TILE, C - TILE.a, C - TILE.b, 2 * TILE.a), ...glyphLayers(app, k, TILE)],
   }
 }
 
@@ -210,60 +267,23 @@ export function wideScene(app, w, h, { k = 1, glyphOnly = false } = {}) {
     // The glow keeps its proportions to the canvas height, centred.
     layers.push(...background(app, { t: 'rect', x: 0, y: 0, w, h, r: 0 }, w / 2 - h / 2, 0, h))
   }
-  for (const L of glyphLayers(app, k)) {
-    layers.push({ shape: transform(L.shape, 1, dx, dy), paint: transformPaint(L.paint, 1, dx, dy) })
+  const clip = glyphOnly ? transform(TILE, k, C * (1 - k), C * (1 - k)) : undefined
+  for (const L of glyphLayers(app, k, clip)) {
+    layers.push({ ...L, shape: transform(L.shape, 1, dx, dy), paint: transformPaint(L.paint, 1, dx, dy), ...(L.clip ? { clip: transform(L.clip, 1, dx, dy) } : {}) })
   }
   return { w, h, layers }
 }
 
-// ---------- small sizes: pixel-grid glyphs ----------
+// ---------- small sizes ----------
 
-// Designed on a 16-unit grid; rects are snapped to whole pixels at every output size.
-const SMALL = {
-  terminal: () => [
-    { t: 'tri', pts: [[3.5, 3], [3.5, 13], [11.5, 8]], r: 0.9 },
-    { t: 'rect', x: 10, y: 11, w: 3.5, h: 2, r: 0.5 },
-  ],
-  tube: () => [
-    { t: 'rect', x: 3, y: 7, w: 2, h: 6, r: 0.5 },
-    { t: 'rect', x: 7, y: 3, w: 2, h: 10, r: 0.5 },
-    { t: 'rect', x: 11, y: 9, w: 2, h: 4, r: 0.5 },
-  ],
-  // A 2-px wave, ~1.5 periods on the grid: round-capped polyline (drawn as a stroke, not snapped).
-  line: () => [{ t: 'stroke', pts: squiggle(3.5, 12.5, 8, 2.1, 1.5, 48), w: 2 }],
-}
-
-function smallGlyph(app, size, inset) {
-  const k = (size - 2 * inset) / 16
-  const snap = (v) => Math.round(v)
-  return flat(SMALL[app]()).map((s) => {
-    if (s.t === 'rect') {
-      const x0 = snap(inset + s.x * k)
-      const y0 = snap(inset + s.y * k)
-      const x1 = snap(inset + (s.x + s.w) * k)
-      const y1 = snap(inset + (s.y + s.h) * k)
-      return { t: 'rect', x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0), r: Math.min(s.r * k, 1.2) }
-    }
-    if (s.t === 'stroke') return { t: 'stroke', pts: s.pts.map(([x, y]) => [inset + x * k, inset + y * k]), w: s.w * k }
-    if (s.t === 'poly') return { t: 'poly', pts: s.pts.map(([x, y]) => [inset + x * k, inset + y * k]), r: s.r * k }
-    return roundedPolygon(s.pts.map(([x, y]) => [inset + x * k, inset + y * k]), s.r * k)
-  })
-}
+// There is no separate small-size glyph: every size (tray, every .ico entry, the PNG fallbacks) is the same vector
+// icon rendered with supersampling, so the glyph keeps the same proportions and position at all sizes.
 
 /**
- * Small icon at `size` px (scene units = pixels): the tinted tile + white pixel-grid glyph, the same tile as the
- * big icon (and as the taskbar strips') with a lighter depth gradient on the glyph.
- *  style 'tray': the tile fills the frame (notification area).
- *  style 'tile': the tile at the big icon's proportion (the small entries of the app .ico).
+ * rasterize() view that maps the tile's own box onto a whole size x size frame (the notification-area style: the tile
+ * fills the frame). Use it with tileScene(app).
  */
-export function smallScene(app, size, style) {
-  const { shade } = palette(app)
-  const half = style === 'tray' ? size / 2 : (size * TILE.a) / 512
-  const tile = { t: 'se', cx: size / 2, cy: size / 2, a: half, b: half, n: TILE.n }
-  const layers = background(app, tile, size / 2 - half, size / 2 - half, 2 * half)
-  const shapes = smallGlyph(app, size, 0)
-  const [, y0, , y1] = unionBounds(shapes)
-  const fg = { t: 'linear', x1: 0, y1: y0, x2: 0, y2: y1, stops: [[0, WHITE], [1, mix(WHITE, shade, 0.45)]] }
-  for (const shape of shapes) layers.push({ shape, paint: fg })
-  return { w: size, h: size, layers }
+export function trayView(size) {
+  const k = size / (2 * TILE.a)
+  return { k, tx: -(C - TILE.a) * k, ty: -(C - TILE.b) * k }
 }
