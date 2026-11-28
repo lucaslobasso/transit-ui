@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.3.3 (2026-11-28)
+
+Frameless Windows app chrome, mouse hover vs keyboard focus, a solid nav, and the palettes put to
+work. Apps re-sync; the Windows app mounts `WindowControls` (docs/integration.md section 11).
+
+- **WindowControls** (new `src/WindowControls.tsx`, pure part `src/window-chrome.ts`, tested in
+  test/window-chrome.test.mjs): the caption of the frameless Windows app. Minimize, maximize /
+  restore and close in a glass pill at the top right (`--z-caption`), close turns `--danger` on
+  hover; the drag region is the top `--chrome-h` strip right of the rail plus the rail's app-mark
+  area, minus every visible interactive element (`INTERACTIVE`) and the pill, reported to the host
+  in physical px (`{type:'chrome', drag, min, max, close}`) whenever it changes (resize, scroll,
+  DOM / class changes, transitions, DPI). Host messages: `window-state:normal|max|fullscreen`,
+  `window-active:1|0`, `window-hover:*`, `window-press:*`; page messages `window:min|max|close|hello`.
+  Renders only with a WebView2 bridge (`webview` prop; detection stays in the apps), hidden in
+  fullscreen (`hidden` prop or the host's state). Sets `html.win-app` / `html.win-inactive`;
+  `--chrome-w` lets a top-right toolbar clear the pill. New icons `window-minimize`,
+  `window-maximize`, `window-restore`. Not focusable: the d-pad / TV focus model is unchanged.
+- **Mouse hover vs keyboard focus**: in mouse mode (`html.keys-mode` without `html.keys`, not the
+  TV) a focused button, chip or list row shows its hover look (no accent fill, ring or scale);
+  the full focus look is for the keyboard and the remote. `installKeysMode` also ends keys mode
+  when the mouse really moves (`MOVE_PX`, `isRealMove`), so Terminal's focus-follows-hover reads
+  as hover again after keyboard use.
+- **Solid nav**: the rail, the TV drawer and the phone bar are a solid `--nav-surface` (Terminal
+  Coffee Bean #291f1e, Tube Dark Coffee #2b2118, Line Onyx #171614) with a 1px `--nav-edge`; no
+  glass, no tint (glass.web.css no longer blurs `.nav-panel`). The pill and the alignment stay.
+  `variant` is kept but every variant is the same panel.
+- **Palette roles in use**: `.section-title` is `--paper`; new `.title-paper` (the lead row's
+  title on a paper pill); `.list-item.is-current` gets a secondary tint and bar; nav count badges
+  are `--secondary`. Terminal's `--paper` is now a light Tea Green tint (#e2ecd7). The apps use
+  `.btn-secondary` for secondary actions and secondary count badges (see their changes).
+- **Nav footer**: dot, clock and status text on one row and one centre line (dot + clock in the
+  icon column, text in the label column, caps-corrected); the TV keeps the web clock size so the
+  pair fits. Every app's status text is "Server online" / "Server offline".
+- **Icons**: `settings` is redrawn with 8 teeth symmetric around (12, 12) (the old outline sat
+  0.8 right of its hub); `check-circle`'s tick is centred in its circle.
+- Tests: theme-contrast checks `--nav-surface` (text, muted, secondary badges on it, distinct
+  from `--bg`) and paper as text; keys-mode tests the mouse-move rule.
+- **Colour**: the tile is tinted to Tube's UI accent, the ember `#ef6a2a` (`APPS.tube.tile`), instead of the near-black
+  Molten Lava identity, so the icon reads as the app's orange-red. Terminal and Line are unchanged.
+- **Glyph**: a plain round pipe entering from the top-right at 40 degrees (radius 74, diameter about 31% of the tile), overflowing the tile (clipped to the tile
+  squircle on every output, SVGs via clipPath; the maskable and Tizen icons bleed to the frame) and ending lower-left in
+  an open elliptical mouth with a thin rim and a dark hollow, with two lengthwise shade strips so it reads round. It
+  replaces the equalizer bars. Regenerated `appicons/tube/**`.
+- **Small sizes** (Terminal, Tube, Line): the pixel-grid small glyphs are gone. Tray 16/20/24/32 and every .ico entry are
+  the same vector icon as favicon.svg / icon-512, supersampled down, so the glyph keeps its size and position at every
+  size (the old small Terminal / Line glyphs were about 20% wider and 50% taller than the favicon's). New
+  `tools/appicon-ratios.mjs` measures glyph-to-tile ratios of every raster; test/appicons.test.mjs fails when a size
+  differs from icon-512 by more than 0.03 (1 px below 33 px). Terminal and Line .ico / tray files change; their apps
+  re-sync.
+
 ## 0.3.2 (2026-11-27)
 
 Nav order and a lighter footer. Apps re-sync, reorder their items and pass `barOrder` (docs/integration.md section 1).

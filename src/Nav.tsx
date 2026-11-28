@@ -62,7 +62,7 @@ export interface NavItem {
 export interface NavStatus {
   /** true: online (success), false: offline (danger), null: not known yet (muted). */
   online: boolean | null
-  /** "Jellyfin online", "Server offline"... */
+  /** "Server online" / "Server offline" in every app (0.3.3), "Connecting…" while unknown. */
   text: string
 }
 
@@ -88,8 +88,8 @@ export interface NavProps {
   /** Id of the active tab: tabOf(root of the route stack). */
   current: string
   onSelect(id: string, info: { reselect: boolean }): void
-  /** The rail's look. 'glass' (default since 0.3.1) and 'cinematic' are the palette-tinted glass
-   *  panel; 'default' is the same panel on an opaque surface. */
+  /** Kept for compatibility: since 0.3.3 every variant is the same solid panel in the app's
+   *  --nav-surface (no glass, no tint); the class names (nav-glass, nav-cinematic, nav-solid) stay. */
   variant?: 'default' | 'cinematic' | 'glass'
   /** aria-label of the <nav>. Default "Main". */
   label?: string
