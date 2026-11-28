@@ -5,6 +5,7 @@ Shared design system for the transit family: **Terminal** (video), **Tube** (mus
 
 One neutral base (tokens, Fira Code with ligatures, components, nav, icons, app-icon family) plus one accent per app.
 Each app vendors a copy with `node sync.mjs <app>`; `node sync.mjs --check` fails on drift.
+The visual rules (surfaces, accent use, nav, bans) are in `DESIGN.md`.
 An app entry in `transit.config.json` may set its own `dest` and `shared` (Dial: plain CSS + woff2 into
 `src/web/transit`, no build step); see docs/integration.md section 8. `src/themes/light.css` is an opt-in light
 token set (Dial only; the TV apps stay dark).

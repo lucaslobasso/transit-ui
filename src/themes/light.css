@@ -3,8 +3,8 @@
    tokens.css. It follows the system (prefers-color-scheme) unless <html data-theme="dark|light">
    pins a theme. The accent is not touched here: an accent file that supports light carries its
    own light block with the same selectors (accents/dial.css). Keep the two blocks identical.
-   0.3.0: the surface -rgb twins, the secondary role (dark fill, as the selected chip was before)
-   and lighter glass edges and shadows for the glass components.
+   0.3.0: the surface -rgb twins and the secondary role (dark fill, as the selected chip was
+   before). 0.4.0: no glass overrides; the legacy --glass-* aliases follow --line / --shadow-2.
    WCAG contrast on --bg #f3f4f6: text 16.29:1, text-2 9.15:1, muted 4.94:1, danger 4.86:1. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme=dark]) {
@@ -38,10 +38,6 @@
     --secondary-rgb: 21, 23, 28;
     --on-secondary: #f3f4f6;
     --on-success: #ffffff;
-    --glass-edge: rgba(15, 18, 25, 0.08);
-    --glass-highlight: rgba(255, 255, 255, 0.7);
-    --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 3.6rem);
-    --glass-shadow: 0 1.2rem 3.2rem rgba(15, 18, 25, 0.16), 0 0.2rem 0.6rem rgba(15, 18, 25, 0.08);
   }
 }
 :root[data-theme=light] {
@@ -75,8 +71,4 @@
   --secondary-rgb: 21, 23, 28;
   --on-secondary: #f3f4f6;
   --on-success: #ffffff;
-  --glass-edge: rgba(15, 18, 25, 0.08);
-  --glass-highlight: rgba(255, 255, 255, 0.7);
-  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 3.6rem);
-  --glass-shadow: 0 1.2rem 3.2rem rgba(15, 18, 25, 0.16), 0 0.2rem 0.6rem rgba(15, 18, 25, 0.08);
 }

@@ -8,7 +8,7 @@ After `node ../transit-ui/sync.mjs <app>` the files sit at `client/src/ui/transi
 
 | Piece | Role |
 |---|---|
-| `nav.css` | Rail at >=900px and always on `html.tv` (fixed left, `--rail-w` 7.2rem, icons only, a gliding accent pill on the current item; opens into a `--drawer-w` 26rem drawer over the content when focus is inside it, or on mouse hover on the web); floating glass bar below 900px when not TV (`--tabbar-h` 6.6rem, 0.8rem in from the edges, above the safe area). Sets `--nav-offset-left` / `--nav-offset-bottom` on `.app-shell`. Content helpers: `.app-main` (padded flow), `.app-stage` (fixed box for absolutely positioned screens), `.nav-bleed` (a child that runs under the rail). `.app-shell.nav-off` hides the nav and zeroes the offsets. |
+| `nav.css` | Rail at >=900px and always on `html.tv` (fixed left, `--rail-w` 7.2rem, icons only, a gliding accent edge bar on the current item; opens into a `--drawer-w` 26rem drawer over the content when focus is inside it, or on mouse hover on the web); floating solid bar below 900px when not TV (`--tabbar-h` 6.6rem, 0.8rem in from the edges, above the safe area). Sets `--nav-offset-left` / `--nav-offset-bottom` on `.app-shell`. Content helpers: `.app-main` (padded flow), `.app-stage` (fixed box for absolutely positioned screens), `.nav-bleed` (a child that runs under the rail). `.app-shell.nav-off` hides the nav and zeroes the offsets. |
 | `Nav.tsx` | `<Nav brand items footerItems current onSelect variant />`. Renders `<nav class="nav" data-f-shell data-f-group="nav">` with `<button class="nav-item" data-f data-fk="nav-<id>" tabIndex={-1} aria-current>` items. |
 | `focus-shell.ts` | Pure helpers each app's own `focus.ts` calls: shell candidates (a), group entry (b), return to the content (c), along the group (d). `shellMove()` does all four. |
 | `keys-mode.ts` | Optional: `installKeysMode()` shows rings only after a key press and keeps clicks from focusing `[data-f]` (section 3). |
@@ -29,7 +29,7 @@ interface NavItem {
   items={ITEMS} footerItems={FOOT}        // items: Search first; footer (Settings): pinned to the rail bottom
   current={tabOf(stack[0].route)}         // ROOT of the route stack, never the top
   onSelect={(id, { reselect }) => ...}    // reselect: the current tab chosen again
-  variant="glass"                         // 'glass' | 'cinematic' (both tinted glass) | 'default' (opaque)
+  variant="glass"                         // kept for compatibility: every variant is the same solid panel
   status={{ online: true | false | null, text: 'Jellyfin online' }}  // 0.3.1, under Settings
   clock={true}                            // HH:MM at the rail bottom (default true)
   barOrder={centerOrder(ids, 'search')}   // 0.3.2: phone bar order only (Search in the middle slot)
@@ -38,13 +38,14 @@ interface NavItem {
 
 **The rail at rest and the drawer (0.3.1).** At rest the rail shows icons only: the brand mark, the items, the
 footer (Settings, then the clock with the status dot). The current item has
-the accent pill (one element, `.nav-pill`, moved with `transform` to the current button; Nav recomputes it after each
-render, on resize and when the fonts load) and the edge bar. When focus enters the rail (d-pad Left from the content,
+the accent edge bar (one element, `.nav-pill`, moved with `transform` to the current button; Nav recomputes it after
+each render, on resize and when the fonts load) and its icon and label in `--nav-current` (0.4.0: no pill fill, no
+glow). When focus enters the rail (d-pad Left from the content,
 or keyboard Tab/arrows on the web: `html.keys`), `trackGroupFocus` (focus-shell) puts `.is-open` on the nav and the
 drawer slides out over the content with every label, the brand name and the status text; the content dims. Right (back to the content) closes it. On the web the mouse resting on the rail for
 160 ms opens the same drawer (`.is-peek`, mouse pointers only, so a tap on a tablet does not); leaving closes it. On
-the TV the drawer is opaque; on the web it is blurred (glass.web.css). The focused item has the ring, the current one
-keeps the pill. Apps do nothing for any of this.
+every engine the drawer is the same solid `--nav-surface`. The focused item has the ring, the current one keeps the
+edge bar. Apps do nothing for any of this.
 
 **Order (0.3.2, all three apps).** Rail and drawer, top to bottom: the app mark, **Search**, the app's tabs,
 then pinned to the bottom **Settings** and the clock + status. The phone bar keeps the same items but puts Search in
@@ -427,8 +428,8 @@ const immersive = top.route.name === 'reader' || top.route.name === 'book'
 - [ ] A fixed player bar sets `--player-h` on `.app-shell`; no hand-written stage/toast offsets.
 - [ ] `installKeysMode()` called; local mouse/blur/`keys` handlers removed.
 - [ ] Tizen `assemble.mjs` uses `extract-fonts.mjs` with `woff2Only`.
-- [ ] `glass.web.css` imported behind `if (!__TIZEN__)` (section 10); `build:tizen` guard passes.
-- [ ] Floating surfaces use the glass classes; no hard-coded colours in app CSS.
+- [ ] No `glass.web.css` import (deleted in 0.4.0, section 10); no `backdrop-filter` / `blur(` in app CSS.
+- [ ] Floating surfaces use the surface classes (`.glass`, `.sheet`, ...); no hard-coded colours in app CSS.
 - [ ] Screenshots at 375x812, 820x1180, 1440x900, 1920x1080 + `html.tv` (rail, bar, focus on a
       nav item, Left from content, Right back).
 
@@ -636,7 +637,7 @@ Tests live here (`test/shell.test.mjs`, `remote-log.test.mjs`, `boot.test.mjs`,
 `assemble-shell.test.mjs`, the `use` / `/` cases in `sync.test.mjs`); an app keeps a small test
 pinning its `app-config.json` names (Terminal: `src/app-config.test.ts`).
 
-## 10. Theming and acrylic glass (0.3.0)
+## 10. Theming and surfaces (0.3.0; quiet surfaces 0.4.0)
 
 ### Per-app theme
 
@@ -650,10 +651,10 @@ Tube: danger). Values and contrast: `docs/palettes.md`. Rules for app CSS:
   reader paper colours) are named tokens at the top of the app's CSS.
 - `--secondary` is a fill with `--on-secondary` text: base.css uses it for `.chip.is-current`, `.btn-secondary` and
   `.badge-secondary`. Line's Turf Green is only 3.14:1 on the background: never use `--secondary` as a text colour.
-- Errors and destructive actions use `--danger`, never the accent (Tube's ember accent and rose danger are kept far
-  apart on purpose).
-- New tokens in `tokens.css`: `--surface-1-rgb..3-rgb`, `--on-success`, `--r-xl`, two-layer `--shadow-1..3`,
-  `--bg-ambient` (a soft identity glow for page backgrounds) and the glass set below.
+- Errors and destructive actions use `--danger`, never the accent (Tube's Molten Lava accent and rose danger are kept
+  far apart on purpose).
+- Tokens in `tokens.css`: `--surface-1-rgb..3-rgb`, `--on-success`, `--r-xl`, two-layer `--shadow-1..3`,
+  `--nav-current` (0.4.0) and the legacy glass aliases below.
 
 ### Palette roles (0.3.1)
 
@@ -663,56 +664,45 @@ Every theme maps its four palette colours to roles (`docs/palettes.md`), so the 
 |---|---|---|---|---|
 | `--secondary` (+ `--on-secondary`) | selected chips, `.btn-secondary` | Tea Green | Platinum | Turf Green |
 | `--paper` (+ `--on-paper`) | light elements with dark text: the playing row, count badges, a paper title (`.badge-paper`) | Tea Green | Ivory Mist | Light Yellow |
-| `--warm` (+ `-rgb`) | a deep second hue for ambient light, scrims, bar tints; never text | Brown Red | Molten Lava | Turf Green |
+| `--warm` (+ `-rgb`) | a deep second hue for small tints; never text, never a background wash (0.4.0) | Brown Red | Molten Lava | Turf Green |
 | `--progress-fill` | `.progress-fill` (resume bars, read progress) and watched / read marks | Tea Green | the accent | Turf into Sea Green |
-| `--bg-ambient` | page background wash (`var(--bg-ambient), var(--bg)`) | Cerulean + Brown Red + Tea Green | Ember + Molten Lava + Ivory | Sea Green + Turf + Light Yellow |
-| `--nav-tint` | the nav panel's gradient | Cerulean to Brown Red | Ember to Molten Lava | Sea Green to Turf |
+| `--nav-current` | the current nav item's icon, label and edge bar (4.5:1 on the nav) | Cerulean lightened (#5191ba) | the accent | the accent |
+| `--bg-ambient`, `--nav-tint` | legacy (0.4.0): `none` in every theme, kept so app references stay valid | | | |
 
-### Glass
+### Surfaces (0.4.0 "quiet")
 
-Two layers, so the TV never sees what it cannot draw:
+0.3.x drew floating surfaces as acrylic glass (translucent fills, sheen, edge highlights, glows, a web-only blur in
+`glass.web.css`). 0.4.0 makes every surface solid, on every engine, so the web and the TV look the same
+(rules in `DESIGN.md`):
 
-1. **Base, every engine** (`base.css`, `nav.css`; Chromium 63 safe, no blur): a translucent tinted fill
-   (`--glass-fill` / `--glass-fill-strong` / `--glass-fill-bar`, rgba of the surface twins at 0.86-0.94), a top sheen
-   (`--glass-sheen`), a 1px light edge and highlight (`--glass-edge`, `--glass-highlight`) and a soft two-layer shadow
-   (`--glass-shadow`).
-2. **Web enhancement** (`src/glass.web.css`): `backdrop-filter: blur(var(--glass-blur)) saturate(...)` inside
-   `@supports`, and thinner fills (0.62-0.74). Skipped under `html.tv` (so `?tv=1` previews show the TV look) and
-   `html.glass-off` (an app's low-power mode). `prefers-reduced-transparency: reduce` gets solid fills.
+- Opaque `--bg` and `--surface-1..3`, a 1px `--line` edge, `--shadow-2` only on layers that float (sheets, dialogs,
+  toasts, `.glass` panels and menus). No `backdrop-filter`, `blur(`, sheen, inset highlight, glow or gradient wash.
+- The class names stay: `.glass` (surface-2 panel + shadow), `.glass-bar` (surface-1 bar with a top hairline;
+  `.glass-bar-top`: bottom hairline), `.glass-pill` (surface-3 label), `.sheet` / `.dialog` / `.toast-body`
+  (surface-1). `.glass-glow` is a no-op, `.bg-ambient` is flat `--bg`. `.dialog-danger` has a danger edge and top.
+- The glass tokens are legacy aliases: `--glass-fill` = `--surface-2`, `--glass-fill-strong` = `--surface-3`,
+  `--glass-fill-bar` = `--surface-1`, `--glass-edge` = `--line`, `--glass-shadow` = `--shadow-2`, `--glass-sheen`
+  = `none`, `--glass-highlight` and `--glass-glow` = `transparent`; `--glass-blur` / `--glass-saturate` are gone.
+  `--glass` and `--glass-strong` stay as low-alpha hover tints. Do not use the aliases in new CSS.
+- Cards: no edge or sheen layers (`.card-box:before/:after` are gone); focus is the ring plus the scale.
+- Nav: the current item is the gliding accent edge bar plus `--nav-current` on its icon and label; the phone bar
+  marks it with a short bar on the top edge. The phone bar and drawer have a hairline, no heavy shadow.
 
-What is glass:
-
-| Surface | How |
-|---|---|
-| `.sheet`, `.dialog` (+ identity glow), `.toast-body` | always (base.css) |
-| any panel over artwork | `class="glass"`; `.glass-glow` adds the identity glow in a corner |
-| edge-to-edge bars (player bar, reader toolbars) | `class="glass-bar"` (+ `glass-bar-top` for a bar at the top, `glass-glow`) |
-| small labels over pictures (times, captions, page numbers) | `class="glass-pill"` |
-| nav rail, drawer + phone bar | `<Nav variant="glass">` / `"cinematic"`: the `.nav-panel` is the palette-tinted glass (`--nav-tint`); glass.web.css blurs it on the web, the TV drawer is opaque |
-| cards | not glass: a 1px light edge always and a sheen that fades in on focus/hover (`.card-box:before/:after`, opacity only) |
-
-**Wiring the blur (web builds only).** `backdrop-filter` anywhere in a TV bundle fails the Tizen guard, so import the
-file behind the build flag; the TV build drops the dead branch, and the import with it:
+**Drop the blur import.** `src/glass.web.css` is deleted. Re-syncing removes the vendored copy (sync deletes files
+listed in the old `transit.json` that the new source set no longer has), so delete the import from `main.tsx`
+(keep a `declare const __TIZEN__` only if something else still uses it):
 
 ```ts
-// main.tsx, after the static CSS imports
-declare const __TIZEN__: boolean // unless the app declares it globally
+// delete from client/src/main.tsx
 if (!__TIZEN__) void import('./ui/transit/src/glass.web.css')
 ```
 
-`tools/lint-css.mjs` allows `backdrop-filter` only in files named `*.web.css`; every other Chromium 63 rule still
-applies to them. Do not put blur rules in app CSS: app stylesheets go into the TV bundle.
+Also remove blurred art backdrops (`filter: blur()` copies of artwork) and `html.glass-off` toggles: nothing reads
+them any more. `tools/lint-css.mjs` still rejects `backdrop-filter` outside `*.web.css`; no transit-ui file needs
+the exemption.
 
-**Give the glass something to show.** Glass over a flat background reads as a grey box. Put glass surfaces over
-imagery: Terminal's OSD panel floats over the video, Tube's player bar has the screens scrolling under it on the web
-and Now playing / album / artist pages get a blurred copy of the art behind them, Line's series page gets a blurred
-cover and its reader bars sit over the page. Large `filter: blur()` backdrops are static layers (painted once) but are
-still skipped on the TV (`html.tv ... { display: none }`) and in low-power modes. Use `var(--bg-ambient), var(--bg)`
-as a page background where there is no artwork.
-
-**TV performance.** The base layer is plain fills and box-shadows (no blur, no filter), animated only with opacity
-and transform. Keep glass panels few and static on the TV; a thinner fill for a panel over video is fine
-(`html.tv .osd-panel { --glass-fill: ... }`).
+**TV performance.** Plain fills, borders and at most one soft shadow per floating layer, animated only with opacity
+and transform. A panel over video may take a darker fill (`html.tv .osd-panel { --glass-fill: ... }` still works).
 
 ## 11. Windows app chrome (0.3.3)
 

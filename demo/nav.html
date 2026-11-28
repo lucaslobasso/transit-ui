@@ -9,16 +9,14 @@
 <link rel="stylesheet" id="accent" href="../src/accents/terminal.css">
 <link rel="stylesheet" href="../src/base.css">
 <link rel="stylesheet" href="../src/nav.css">
-<!-- Web-only blur (the apps import it behind !__TIZEN__); ?tv=1 shows the no-blur fallback. -->
-<link rel="stylesheet" href="../src/glass.web.css">
 <style>
   /* Demo page content only (not part of the system). The nav markup below is exactly what
-     Nav.tsx renders (0.3.1). Query: ?accent=terminal|tube|line  ?tv=1  ?focus=<item id>|none
+     Nav.tsx renders (0.4.0). Query: ?accent=terminal|tube|line  ?tv=1  ?focus=<item id>|none
      ?current=<item id>  ?open=1 (drawer open, as with focus in the rail)  ?toast=0.
-     Hover the rail to peek the drawer; click a tab to watch the pill glide. */
+     Hover the rail to peek the drawer; click a tab to watch the accent edge bar glide. */
   .demo-page { padding: var(--s6) var(--pad) var(--s7); }
   .demo-head { display: flex; align-items: center; margin: 0 0 var(--s5); }
-  .demo-head h1 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--fs-2xl); font-weight: 700; letter-spacing: var(--ls-tight); line-height: var(--lh-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .demo-head h1 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--fs-2xl); font-weight: 600; letter-spacing: var(--ls-tight); line-height: var(--lh-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .demo-head .btn { margin-left: var(--s2); }
   .art { background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.55), var(--surface-2) 70%); }
   .art-2 { background: linear-gradient(200deg, #3b5f8a, var(--surface-2) 75%); }
@@ -27,7 +25,7 @@
   .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); grid-gap: var(--s4); }
   .demo-list { max-width: 60rem; }
 
-  /* Terminal-style hero that bleeds under the cinematic rail. */
+  /* Terminal-style hero (stand-in artwork) that bleeds under the rail. */
   .hero { position: relative; height: 62vh; min-height: 30rem; overflow: hidden; }
   .hero-art { position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     background:
@@ -38,7 +36,7 @@
     background: linear-gradient(to top, var(--bg) 0%, rgba(var(--bg-rgb), 0.5) 30%, rgba(var(--bg-rgb), 0) 60%); }
   .hero-body { position: absolute; bottom: var(--s6); left: calc(var(--nav-offset-left) + var(--pad)); right: var(--pad); max-width: 52rem; }
   .hero-eyebrow { color: var(--accent); font-size: var(--fs-sm); font-weight: 600; letter-spacing: var(--ls-wide); text-transform: uppercase; }
-  .hero-title { margin: var(--s2) 0 var(--s3); font-size: 4.2rem; font-weight: 700; letter-spacing: var(--ls-tight); line-height: var(--lh-tight); }
+  .hero-title { margin: var(--s2) 0 var(--s3); font-size: 4.2rem; font-weight: 600; letter-spacing: var(--ls-tight); line-height: var(--lh-tight); }
   .hero-text { margin: 0 0 var(--s4); color: var(--text-2); }
   @media (max-width: 899.98px) { html:not(.tv) .hero-title { font-size: var(--fs-2xl); } html:not(.tv) .hero { height: 52vh; } }
   .is-cinematic .demo-page { padding-top: var(--s4); }
@@ -89,7 +87,7 @@
       status: 'Jellyfin online'
     },
     tube: {
-      name: 'Tube', glass: true, current: 'home', title: 'Good evening',
+      name: 'Tube', current: 'home', title: 'Good evening',
       items: [
         { id: 'search', label: 'Search', icon: 'search' },
         { id: 'home', label: 'Home', icon: 'home' },
@@ -101,7 +99,7 @@
       status: 'Tube server online'
     },
     line: {
-      name: 'Line', glass: true, current: 'home', title: 'Home',
+      name: 'Line', current: 'home', title: 'Home',
       items: [
         { id: 'search', label: 'Search', icon: 'search' },
         { id: 'home', label: 'Home', icon: 'home' },
@@ -193,7 +191,7 @@
   var peek = 0, navEl = document.getElementById('nav');
   navEl.addEventListener('mouseenter', function () { clearTimeout(peek); peek = setTimeout(function () { navEl.classList.add('is-peek'); }, 160); });
   navEl.addEventListener('mouseleave', function () { clearTimeout(peek); navEl.classList.remove('is-peek'); });
-  // Clicking a tab moves the current marker (shows the bar / pill animation).
+  // Clicking a tab moves the current marker (shows the edge bar glide).
   document.getElementById('nav').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.nav-item') : null;
     if (!b) return;

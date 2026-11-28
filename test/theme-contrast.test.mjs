@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lintCss, isWebOnly } from '../tools/lint-css.mjs';
@@ -63,6 +63,9 @@ for (const app of ['terminal', 'tube', 'line']) {
     assert.ok(lum(nav) > lum(bg), `${app} nav surface lighter than bg`);
     assert.ok(ratio(t['--text'], nav) >= 7, `${app} text on nav ${ratio(t['--text'], nav).toFixed(2)}`);
     assert.ok(ratio(t['--muted'], nav) >= 4.5, `${app} muted on nav ${ratio(t['--muted'], nav).toFixed(2)}`);
+    // 0.4.0: the current nav item's icon, label and edge bar.
+    const cur = /^var\(--([\w-]+)\)$/.test(t['--nav-current']) ? t['--' + /^var\(--([\w-]+)\)$/.exec(t['--nav-current'])[1]] : t['--nav-current'];
+    assert.ok(ratio(cur, nav) >= 4.5, `${app} nav-current on nav ${ratio(cur, nav).toFixed(2)}`);
     assert.ok(ratio(t['--secondary'], nav) >= 2.5, `${app} secondary badge on nav ${ratio(t['--secondary'], nav).toFixed(2)}`);
     assert.ok(ratio(t['--paper'], bg) >= 4.5, `${app} paper as text on bg ${ratio(t['--paper'], bg).toFixed(2)}`);
     assert.ok(ratio(t['--on-paper'], t['--paper']) >= 7, `${app} on-paper (title pills) ${ratio(t['--on-paper'], t['--paper']).toFixed(2)}`);
@@ -83,12 +86,36 @@ test('tube: accent and danger are clearly different hues', () => {
   assert.ok(Math.min(diff, 360 - diff) >= 30, `hue distance ${Math.min(diff, 360 - diff).toFixed(0)}`);
 });
 
-test('lint-css: backdrop-filter only in *.web.css, and glass.web.css is clean', () => {
-  assert.equal(isWebOnly('src/glass.web.css'), true);
-  assert.equal(isWebOnly('src/base.css'), false);
+// 0.4.0 "quiet": no blur anywhere in src (glass.web.css is gone), and every stylesheet lint-clean.
+const cssFiles = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? cssFiles(join(dir, e.name)) : e.name.endsWith('.css') ? [join(dir, e.name)] : []);
+
+test('src css: no backdrop-filter, no blur(), lint-css clean', () => {
+  const files = cssFiles('src');
+  assert.ok(files.length >= 8, `found ${files.length} stylesheets`);
+  assert.ok(!files.some((f) => /glass\.web\.css$/.test(f)), 'glass.web.css is deleted');
+  for (const f of files) {
+    const css = read(f);
+    assert.ok(!/backdrop-filter/.test(css), `${f}: backdrop-filter`);
+    assert.ok(!/blur\(/.test(css), `${f}: blur(`);
+    assert.deepEqual(lintCss(readFileSync(join(ROOT, f), 'utf8'), { webOnly: isWebOnly(f) }), [], f);
+  }
+  // The rule itself still holds for app CSS: backdrop-filter fails outside *.web.css.
   assert.equal(lintCss('a { backdrop-filter: blur(2px); }').length, 1);
-  assert.equal(lintCss('a { backdrop-filter: blur(2px); }', { webOnly: true }).length, 0);
-  assert.equal(lintCss('a { gap: 1px; }', { webOnly: true }).length, 1, 'other rules still apply');
-  assert.deepEqual(lintCss(readFileSync(join(ROOT, 'src/glass.web.css'), 'utf8'), { webOnly: true }), []);
-  for (const f of ['src/base.css', 'src/nav.css', 'src/tokens.css']) assert.ok(!/backdrop-filter/.test(read(f)), f);
+});
+
+test('quiet surfaces: legacy glass tokens are solid aliases, no ambient wash', () => {
+  const t = rootVars('src/tokens.css');
+  assert.equal(t['--glass-fill'], 'var(--surface-2)');
+  assert.equal(t['--glass-fill-strong'], 'var(--surface-3)');
+  assert.equal(t['--glass-fill-bar'], 'var(--surface-1)');
+  assert.equal(t['--glass-sheen'], 'none');
+  assert.equal(t['--glass-shadow'], 'var(--shadow-2)');
+  for (const k of ['--glass-highlight', '--glass-glow']) assert.equal(t[k], 'transparent', k);
+  for (const app of ['terminal', 'tube', 'line']) {
+    const own = rootVars(`src/accents/${app}.css`);
+    for (const k of ['--bg-ambient', '--nav-tint']) assert.equal(own[k], 'none', `${app} ${k}`);
+    assert.ok(!Object.keys(own).some((k) => k.startsWith('--glass-') && k !== '--glass-strong'), `${app} overrides no glass alias`);
+  }
+  for (const f of ['src/base.css', 'src/nav.css']) assert.ok(!/--glass-(sheen|glow|highlight)/.test(read(f)), `${f} uses no sheen/glow/highlight`);
 });

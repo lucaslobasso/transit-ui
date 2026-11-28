@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.4.0 (2026-11-28)
+
+"Quiet": the acrylic glass look is gone. Solid surfaces with a 1px hairline, each app's palette and tints only,
+the accent kept for the primary action, the current selection, focus and progress. Layout, nav structure, Fira Code,
+icons and behaviour are unchanged. Rules in the new `DESIGN.md`. Apps re-sync and drop the `glass.web.css` import.
+
+- **Deleted `src/glass.web.css`** (the web-only backdrop blur). Re-syncing removes the vendored copy (stale files
+  in `transit.json` are deleted); apps remove `if (!__TIZEN__) void import('./ui/transit/src/glass.web.css')` from
+  `client/src/main.tsx`. No file in `src/` uses `backdrop-filter` or `blur(` (tested).
+- **Tokens**: the glass set becomes solid legacy aliases: `--glass-fill` = `--surface-2`, `--glass-fill-strong` =
+  `--surface-3`, `--glass-fill-bar` = `--surface-1`, `--glass-edge` = `--line`, `--glass-shadow` = `--shadow-2`,
+  `--glass-sheen: none`, `--glass-highlight` / `--glass-glow: transparent`. `--glass-blur` and `--glass-saturate`
+  are removed. `--glass` / `--glass-strong` stay as low-alpha hover tints. `--bg-ambient` and `--nav-tint` are
+  `none` in every theme (kept so references stay valid). New `--nav-current`: the current nav item's colour.
+- **Tube accent** back on the palette: Molten Lava's hue 11 lightened, `#df6449` (was the ember `#ef6a2a`),
+  `--focus` `#f0937a`; 5.46:1 on bg, on-accent 5.56:1, 34 degrees from the rose `--danger`. The app icon tiles are
+  unchanged.
+- **Terminal** `--nav-current` `#5191ba` (Cerulean a step lighter, 4.67:1 on the Coffee Bean nav where the accent is
+  3.82:1). Tube and Line use their accent.
+- **base.css**: `.glass` (surface-2, hairline, `--shadow-2`), `.glass-bar` (surface-1, top hairline; `-top`: bottom),
+  `.glass-pill` (surface-3, hairline); `.glass-glow` is a no-op, `.bg-ambient` is flat `--bg`. `.btn` is flat
+  surface-2 with a hairline (hover surface-3); `.btn-primary` solid accent, no gradient or glow; `.btn-danger` a
+  danger tint with a danger hairline. Chips surface-2, badges surface-3. Cards lose the edge and sheen layers
+  (`.card-box:before/:after`); focus is the ring plus the scale. `.sheet`, `.dialog`, `.toast-body`: surface-1,
+  hairline, `--shadow-2`; `.sheet-backdrop` flat `rgba(--bg, 0.7)`; `.dialog-danger` a danger edge and top border
+  instead of the radial glow; `.toast-success` a success hairline. `.title-paper` has no shadow. Title, badge and
+  brand weights 700 -> 600. Mouse-mode focus of buttons and chips matches their new hover.
+- **nav.css**: the current item is the gliding accent edge bar only (`.nav-pill:before`, no glow) plus
+  `--nav-current` on its icon and label; `.nav-pill-tile` / `.nav-pill-row` are hidden (Nav.tsx still renders them).
+  A focused or hovered current item gets the normal focus / hover fill. Phone bar: a short accent bar on the current
+  slot's top edge, a hairline instead of the heavy shadow. Status dots without glow, softer open-drawer shadow, flat
+  scrim, solid `.win-controls`.
+- Tests: the glass.web lint test is replaced by "no `backdrop-filter` / `blur(` and lint-clean for every src css";
+  the legacy aliases and `none` washes are pinned; `--nav-current` >= 4.5:1 on the nav.
+- Demos: specimen's glass section is now a surfaces section on a flat stage; both demos drop glass.web.css.
+- Docs: `DESIGN.md` (new), docs/integration.md section 10 rewritten, docs/palettes.md updated.
+
 ## 0.3.3 (2026-11-28)
 
 Frameless Windows app chrome, mouse hover vs keyboard focus, a solid nav, and the palettes put to

@@ -11,7 +11,7 @@
 // Stricter than assemble.mjs on one point: any `gap` / `row-gap` / `column-gap` is an error,
 // because CLAUDE.md says to use `grid-gap` (and margins in flexbox); `grid-gap`,
 // `grid-row-gap` and `grid-column-gap` are allowed.
-// Web-only stylesheets (file name *.web.css, e.g. src/glass.web.css) may use backdrop-filter:
+// Web-only stylesheets (file name *.web.css; none in transit-ui since 0.4.0) may use backdrop-filter:
 // the apps import them behind `if (!__TIZEN__)`, so they never reach a TV bundle. Every other
 // rule still applies to them.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
