@@ -17,8 +17,13 @@ icons and behaviour are unchanged. Rules in the new `DESIGN.md`. Apps re-sync an
 - **Tube accent** back on the palette: Molten Lava's hue 11 lightened, `#df6449` (was the ember `#ef6a2a`),
   `--focus` `#f0937a`; 5.46:1 on bg, on-accent 5.56:1, 34 degrees from the rose `--danger`. The app icon tiles are
   unchanged.
-- **Terminal** `--nav-current` `#5191ba` (Cerulean a step lighter, 4.67:1 on the Coffee Bean nav where the accent is
-  3.82:1). Tube and Line use their accent.
+- **Nav on colour, palette roles.** The rail, drawer and phone bar are a solid block of a palette colour, exact:
+  Terminal Brown Red `#a3333d`, Tube Molten Lava `#6f1a07`, Line Turf Green `#2c6e49`; light icons and labels on it.
+  Every palette colour now has one visible job (table in `DESIGN.md`). New tokens: `--nav-text` (+ `-rgb`),
+  `--nav-label`, `--nav-muted`, `--nav-focus`, `--nav-badge` / `--on-nav-badge`, `--nav-online`; `--nav-current` is
+  the light colour (Terminal `#ede8e3`, Tube `#f7f3e3`, Line `#fefee3`), not the accent; `--nav-edge` is transparent
+  in the three apps. Defaults keep a dark neutral nav (Dial). Tube `--progress-fill` is Platinum (`--secondary`);
+  Line's is the Sea Green accent (no Turf gradient).
 - **base.css**: `.glass` (surface-2, hairline, `--shadow-2`), `.glass-bar` (surface-1, top hairline; `-top`: bottom),
   `.glass-pill` (surface-3, hairline); `.glass-glow` is a no-op, `.bg-ambient` is flat `--bg`. `.btn` is flat
   surface-2 with a hairline (hover surface-3); `.btn-primary` solid accent, no gradient or glow; `.btn-danger` a
@@ -27,13 +32,16 @@ icons and behaviour are unchanged. Rules in the new `DESIGN.md`. Apps re-sync an
   hairline, `--shadow-2`; `.sheet-backdrop` flat `rgba(--bg, 0.7)`; `.dialog-danger` a danger edge and top border
   instead of the radial glow; `.toast-success` a success hairline. `.title-paper` has no shadow. Title, badge and
   brand weights 700 -> 600. Mouse-mode focus of buttons and chips matches their new hover.
-- **nav.css**: the current item is the gliding accent edge bar only (`.nav-pill:before`, no glow) plus
-  `--nav-current` on its icon and label; `.nav-pill-tile` / `.nav-pill-row` are hidden (Nav.tsx still renders them).
-  A focused or hovered current item gets the normal focus / hover fill. Phone bar: a short accent bar on the current
-  slot's top edge, a hairline instead of the heavy shadow. Status dots without glow, softer open-drawer shadow, flat
+- **nav.css**: the current item is the gliding edge bar only (`.nav-pill:before`, no glow) plus `--nav-current` on
+  its icon and label (weight 600; other labels 500 in `--nav-label`); `.nav-pill-tile` / `.nav-pill-row` are hidden
+  (Nav.tsx still renders them). Icons `--nav-muted`; hover / focus fills from `--nav-text-rgb`; the focus ring inside
+  the nav is `--nv-ring` (`--nav-surface` gap, `--nav-focus` ring; flat in keys mode like `--ring`); count badges
+  `--nav-badge`; the letter mark a paper tile; the offline dot a hollow ring. Phone bar: the same coloured surface, a
+  short `--nav-current` bar on the current slot's top edge, no hairline or heavy shadow. Status dots without glow, softer open-drawer shadow, flat
   scrim, solid `.win-controls`.
 - Tests: the glass.web lint test is replaced by "no `backdrop-filter` / `blur(` and lint-clean for every src css";
-  the legacy aliases and `none` washes are pinned; `--nav-current` >= 4.5:1 on the nav.
+  the legacy aliases and `none` washes are pinned; the nav is the exact palette colour, nav text / label / current
+  >= 4.5:1, muted / focus / badge / online >= 3:1, on-nav-badge >= 4.5:1; every palette colour is used as a role.
 - Demos: specimen's glass section is now a surfaces section on a flat stage; both demos drop glass.web.css.
 - Docs: `DESIGN.md` (new), docs/integration.md section 10 rewritten, docs/palettes.md updated.
 

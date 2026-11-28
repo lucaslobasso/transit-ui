@@ -8,7 +8,7 @@ After `node ../transit-ui/sync.mjs <app>` the files sit at `client/src/ui/transi
 
 | Piece | Role |
 |---|---|
-| `nav.css` | Rail at >=900px and always on `html.tv` (fixed left, `--rail-w` 7.2rem, icons only, a gliding accent edge bar on the current item; opens into a `--drawer-w` 26rem drawer over the content when focus is inside it, or on mouse hover on the web); floating solid bar below 900px when not TV (`--tabbar-h` 6.6rem, 0.8rem in from the edges, above the safe area). Sets `--nav-offset-left` / `--nav-offset-bottom` on `.app-shell`. Content helpers: `.app-main` (padded flow), `.app-stage` (fixed box for absolutely positioned screens), `.nav-bleed` (a child that runs under the rail). `.app-shell.nav-off` hides the nav and zeroes the offsets. |
+| `nav.css` | Rail at >=900px and always on `html.tv` (fixed left, `--rail-w` 7.2rem, icons only, a solid block of a palette colour since 0.4.0 with light icons, a gliding edge bar on the current item; opens into a `--drawer-w` 26rem drawer over the content when focus is inside it, or on mouse hover on the web); floating solid bar below 900px when not TV (`--tabbar-h` 6.6rem, 0.8rem in from the edges, above the safe area). Sets `--nav-offset-left` / `--nav-offset-bottom` on `.app-shell`. Content helpers: `.app-main` (padded flow), `.app-stage` (fixed box for absolutely positioned screens), `.nav-bleed` (a child that runs under the rail). `.app-shell.nav-off` hides the nav and zeroes the offsets. |
 | `Nav.tsx` | `<Nav brand items footerItems current onSelect variant />`. Renders `<nav class="nav" data-f-shell data-f-group="nav">` with `<button class="nav-item" data-f data-fk="nav-<id>" tabIndex={-1} aria-current>` items. |
 | `focus-shell.ts` | Pure helpers each app's own `focus.ts` calls: shell candidates (a), group entry (b), return to the content (c), along the group (d). `shellMove()` does all four. |
 | `keys-mode.ts` | Optional: `installKeysMode()` shows rings only after a key press and keeps clicks from focusing `[data-f]` (section 3). |
@@ -38,13 +38,13 @@ interface NavItem {
 
 **The rail at rest and the drawer (0.3.1).** At rest the rail shows icons only: the brand mark, the items, the
 footer (Settings, then the clock with the status dot). The current item has
-the accent edge bar (one element, `.nav-pill`, moved with `transform` to the current button; Nav recomputes it after
+the edge bar (one element, `.nav-pill`, moved with `transform` to the current button; Nav recomputes it after
 each render, on resize and when the fonts load) and its icon and label in `--nav-current` (0.4.0: no pill fill, no
 glow). When focus enters the rail (d-pad Left from the content,
 or keyboard Tab/arrows on the web: `html.keys`), `trackGroupFocus` (focus-shell) puts `.is-open` on the nav and the
 drawer slides out over the content with every label, the brand name and the status text; the content dims. Right (back to the content) closes it. On the web the mouse resting on the rail for
 160 ms opens the same drawer (`.is-peek`, mouse pointers only, so a tap on a tablet does not); leaving closes it. On
-every engine the drawer is the same solid `--nav-surface`. The focused item has the ring, the current one keeps the
+every engine the drawer is the same solid `--nav-surface` (0.4.0: a palette colour; colours on it in `DESIGN.md`). The focused item has the `--nav-focus` ring, the current one keeps the
 edge bar. Apps do nothing for any of this.
 
 **Order (0.3.2, all three apps).** Rail and drawer, top to bottom: the app mark, **Search**, the app's tabs,

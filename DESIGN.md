@@ -15,14 +15,30 @@ icons and behaviour are fixed.
 Each app has a four-colour Coolors palette (`--palette-1..4` in `src/accents/<app>.css`, details in
 `docs/palettes.md`). Use these colours and tints of them only. No off-palette accents.
 
-| App | Palette | Accent (`--accent`) | Secondary | Paper | Neutrals / nav |
-|---|---|---|---|---|---|
-| Terminal | Cerulean `#477998`, Tea Green `#c4d6b0`, Coffee Bean `#291f1e`, Brown Red `#a3333d` | Cerulean lightened `#4182ab` (nav current `#5191ba`) | Tea Green | Tea Green tint `#e2ecd7` | Coffee Bean; Brown Red is `--danger` lightened |
-| Tube | Molten Lava `#6f1a07`, Ivory Mist `#f7f3e3`, Platinum `#ecf0f1`, Dark Coffee `#2b2118` | Molten Lava lightened `#df6449` (hue 11) | Platinum | Ivory Mist | Dark Coffee; danger is a rose `#f2679b`, 34 degrees off |
-| Line | Sea Green `#4c956c`, Turf Green `#2c6e49`, Light Yellow `#fefee3`, Onyx `#171614` | Sea Green lightened `#3ea36a` | Turf Green (fill only) | Light Yellow | Onyx |
+Every palette colour has one clear, visible job (tested: each `--palette-n` is used as a role):
+
+| App | Colour | Job |
+|---|---|---|
+| Terminal | Brown Red `#a3333d` | the nav: rail, drawer and phone bar, exact (`--nav-surface`); also `--danger` lightened `#e5636d` |
+| | Coffee Bean `#291f1e` | the content background and surfaces (`--bg` `#130e0e`, surface-2 exact) |
+| | Cerulean `#477998` | the accent, lightened `#4182ab`: primary buttons, focus ring, actions |
+| | Tea Green `#c4d6b0` | secondary: progress, watched / in library, selected chips, `.btn-secondary`, title pills (tint `#e2ecd7`), count badges |
+| Tube | Molten Lava `#6f1a07` | the nav, exact; its hue lightened `#df6449` is the accent (actions, focus) |
+| | Dark Coffee `#2b2118` | the content background and surfaces (`--bg` `#14100c`) |
+| | Ivory Mist `#f7f3e3` | text, paper pills (the playing row, titles), nav text and badges |
+| | Platinum `#ecf0f1` | secondary: progress (`--progress-fill`), selected chips, secondary buttons, count badges |
+| Line | Turf Green `#2c6e49` | the nav, exact; also the secondary fill (selected chips, `.btn-secondary`), tying them to the rail |
+| | Onyx `#171614` | the content background and surfaces (`--bg` `#0f0f0d`, surface-1 exact) |
+| | Sea Green `#4c956c` | the accent, lightened `#3ea36a`: actions, focus, reading progress |
+| | Light Yellow `#fefee3` | text, paper pills, unread / count badges, nav text |
+
+Tints are allowed only where contrast needs them (accents on dark, nav muted icons). Tube's danger is a rose
+`#f2679b`, 34 degrees off the accent; Line keeps the default danger and success.
 
 Contrast floors (tested in `test/theme-contrast.test.mjs`): text and muted text 4.5:1 on `--bg`, accent 4.5:1 on
-`--bg` and 3:1 on `--surface-3`, focus 3:1, on-accent / on-secondary / on-paper 4.5:1, `--nav-current` 4.5:1 on the nav.
+`--bg` and 3:1 on `--surface-3`, focus 3:1, on-accent / on-secondary / on-paper 4.5:1, progress 3:1 on `--bg`; on the
+nav: `--nav-text`, `--nav-label`, `--nav-current` 4.5:1, `--nav-muted`, `--nav-focus`, `--nav-badge`, `--nav-online`
+3:1, `--on-nav-badge` 4.5:1 on the badge.
 
 ## Surfaces and elevation
 
@@ -36,16 +52,31 @@ Contrast floors (tested in `test/theme-contrast.test.mjs`): text and muted text 
 
 ## Accent
 
-The accent marks exactly four things: the primary action (`.btn-primary`), the current selection (current nav item,
-focused control), the focus ring (`--focus`) and progress. It is never decoration, never a background wash and never a
+The accent marks the primary action (`.btn-primary`), the current selection of a focused control, the focus ring
+(`--focus`) and, where the palette gives it that job (Line), progress. The nav does not use it. It is never decoration, never a background wash and never a
 glow. Errors and destructive actions use `--danger`, never the accent. `--secondary` marks the selected chip or
 segment; `--paper` is for the few light elements with dark text.
 
-## Navigation
+## Navigation: on colour
 
-The current nav item is an accent edge bar plus `--nav-current` on its icon and label. No pill fill, no glow. The bar
-glides to the new item (transform only), which is the one motion in the nav. On the phone bar the same bar sits on the
-top edge of the current slot. The nav surface is the app's dark palette colour (`--nav-surface`) with a hairline.
+The rail, the drawer and the phone bar are one solid block of a palette colour (`--nav-surface`: Terminal Brown Red,
+Tube Molten Lava, Line Turf Green), the one large area of colour in each app. Everything on it is drawn from the
+palette's light colour, never the accent (an accent on a coloured block is low contrast):
+
+- `--nav-text`: the brand name, the clock, hover and focus text (the full light colour).
+- `--nav-label`: drawer and phone-bar labels, the status text; a light mix that keeps 4.5:1, weight 500.
+- `--nav-muted`: inactive icons; the light colour mixed into the rail, 3:1 or more.
+- `--nav-current`: the current item's icon, label (weight 600) and its edge bar; the full light colour. No pill fill,
+  no glow. The bar glides to the new item (transform only), the one motion in the nav; on the phone bar it sits on
+  the top edge of the current slot.
+- `--nav-focus`: the focus ring inside the nav, with a `--nav-surface` gap (the content ring uses `--bg`).
+- Hover / focus fills: `rgba(var(--nav-text-rgb), 0.1 / 0.14)`, solid.
+- `--nav-badge` / `--on-nav-badge`: count badges on items, paper with the dark text.
+- `--nav-online`: the online dot (3:1); offline is a hollow ring in `--nav-text`.
+- `--nav-edge`: none; the colour block separates itself. The drawer keeps its soft open shadow and the flat scrim.
+
+The Windows caption pill sits over the content, so it stays a content surface. Defaults in `tokens.css` keep a dark
+neutral nav for anything without an accent file (Dial).
 
 ## Type
 
