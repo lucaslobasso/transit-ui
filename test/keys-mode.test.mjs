@@ -1,7 +1,7 @@
 // Tests for src/keys-mode.ts with a fake root/document (no jsdom).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { installKeysMode, isNavKey, pressHolder } from '../src/keys-mode.ts'
+import { installKeysMode, isNavKey, isRealMove, pressHolder } from '../src/keys-mode.ts'
 
 class Node_ {
   constructor(tag, attrs = {}, parent = null) { this.tagName = tag; this.attrs = attrs; this.parentElement = parent; this.blurred = 0 }
@@ -100,4 +100,30 @@ test('html.tv: presses change nothing', () => {
   assert.equal(set.has('keys'), true)
   assert.equal(md.prevented, false)
   assert.equal(card.blurred, 0)
+})
+
+test('isRealMove: only travel of MOVE_PX or more counts', () => {
+  assert.equal(isRealMove(null, { x: 5, y: 5 }), false)
+  assert.equal(isRealMove({ x: 5, y: 5 }, { x: 6, y: 6 }), false)
+  assert.equal(isRealMove({ x: 5, y: 5 }, { x: 9, y: 5 }), true)
+})
+
+test('moving the mouse after a key ends keys mode; jitter and the TV do not', () => {
+  const { root, set, fire, listeners } = fake()
+  const off = installKeysMode(root)
+  fire('mousemove', { clientX: 100, clientY: 100 })
+  fire('keydown', { key: 'ArrowRight' })
+  assert.equal(set.has('keys'), true)
+  fire('mousemove', { clientX: 300, clientY: 300 }) // first move after the key: the anchor
+  fire('mousemove', { clientX: 301, clientY: 301 }) // jitter
+  assert.equal(set.has('keys'), true)
+  fire('mousemove', { clientX: 320, clientY: 300 })
+  assert.equal(set.has('keys'), false)
+  set.add('tv')
+  fire('keydown', { key: 'ArrowRight' })
+  fire('mousemove', { clientX: 0, clientY: 0 })
+  fire('mousemove', { clientX: 500, clientY: 500 })
+  assert.equal(set.has('keys'), true)
+  off()
+  assert.equal((listeners.mousemove || []).length, 0)
 })

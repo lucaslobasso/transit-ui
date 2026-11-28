@@ -28,7 +28,8 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
 const ROLES = ['--bg', '--bg-rgb', '--surface-1', '--surface-1-rgb', '--surface-2', '--surface-2-rgb', '--surface-3', '--surface-3-rgb',
   '--line', '--glass', '--glass-strong', '--text', '--text-rgb', '--text-2', '--muted', '--accent-identity', '--accent-identity-rgb',
   '--accent', '--accent-rgb', '--on-accent', '--focus', '--secondary', '--secondary-rgb', '--on-secondary',
-  '--paper', '--paper-rgb', '--on-paper', '--on-paper-rgb', '--warm', '--warm-rgb', '--bg-ambient', '--nav-tint'];
+  '--paper', '--paper-rgb', '--on-paper', '--on-paper-rgb', '--warm', '--warm-rgb', '--bg-ambient', '--nav-tint',
+  '--nav-surface', '--nav-surface-rgb'];
 
 for (const app of ['terminal', 'tube', 'line']) {
   test(`${app} theme: every role set, -rgb twins match, WCAG contrast`, () => {
@@ -55,6 +56,16 @@ for (const app of ['terminal', 'tube', 'line']) {
     const hexes = /^var\(--(\w[\w-]*)\)$/.test(fill) ? [t['--' + /^var\(--([\w-]+)\)$/.exec(fill)[1]]] : fill.match(/#[0-9a-f]{6}/gi);
     assert.ok(hexes && hexes.length, `${app} progress fill resolves to colours`);
     for (const h of hexes) assert.ok(ratio(h, bg) >= 3, `${app} progress ${h} on bg ${ratio(h, bg).toFixed(2)}`);
+    // 0.3.3 roles: the solid nav surface (a step off --bg) carries text, muted text and the
+    // secondary count badges; paper is also text (section titles, eyebrows); secondary fills buttons.
+    const nav = t['--nav-surface'];
+    assert.ok(ratio(nav, bg) >= 1.05, `${app} nav surface distinct from bg ${ratio(nav, bg).toFixed(3)}`);
+    assert.ok(lum(nav) > lum(bg), `${app} nav surface lighter than bg`);
+    assert.ok(ratio(t['--text'], nav) >= 7, `${app} text on nav ${ratio(t['--text'], nav).toFixed(2)}`);
+    assert.ok(ratio(t['--muted'], nav) >= 4.5, `${app} muted on nav ${ratio(t['--muted'], nav).toFixed(2)}`);
+    assert.ok(ratio(t['--secondary'], nav) >= 2.5, `${app} secondary badge on nav ${ratio(t['--secondary'], nav).toFixed(2)}`);
+    assert.ok(ratio(t['--paper'], bg) >= 4.5, `${app} paper as text on bg ${ratio(t['--paper'], bg).toFixed(2)}`);
+    assert.ok(ratio(t['--on-paper'], t['--paper']) >= 7, `${app} on-paper (title pills) ${ratio(t['--on-paper'], t['--paper']).toFixed(2)}`);
     // --warm is a background hue only: it must stay dark enough that --text keeps 4.5:1 over it.
     assert.ok(ratio(t['--text'], t['--warm']) >= 4.5, `${app} text over warm ${ratio(t['--text'], t['--warm']).toFixed(2)}`);
   });

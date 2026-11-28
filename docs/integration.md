@@ -60,9 +60,9 @@ has no per-user or per-track state. Up/Down move through every item including th
 
 | App | rail (top to bottom) | phone bar | status |
 |---|---|---|---|
-| Terminal | Search, Home, each Jellyfin library (Movies, Shows, ...), Settings | Home, Movies, Search, Shows, Settings (libraries past 6 slots: rail-only) | "Jellyfin online" / "Jellyfin offline" |
-| Tube | Search, Home, Library (signed in), Playing (dot while playing), Settings | Home, Library, Search, Playing, Settings | "Tube server online" / "offline" |
-| Line | Search, Home, Manga (Updates badge), Books (when enabled), Settings | Home, Manga, Search, Books, Settings | "Line server online" / "Suwayomi online" / "Server offline" |
+| Terminal | Search, Home, each Jellyfin library (Movies, Shows, ...), Settings | Home, Movies, Search, Shows, Settings (libraries past 6 slots: rail-only) | "Server online" / "Server offline" |
+| Tube | Search, Home, Library (signed in), Playing (dot while playing), Settings | Home, Library, Search, Playing, Settings | "Server online" / "Server offline" |
+| Line | Search, Home, Manga (Updates badge), Books (when enabled), Settings | Home, Manga, Search, Books, Settings | "Server online" / "Server offline" |
 
 Bar rule: at most 6 items visible on the bar (`items` + `footerItems`, minus `only: 'rail'`).
 Nav warns in dev when there are more. Labels are one line with ellipsis; keep them short
@@ -713,3 +713,59 @@ as a page background where there is no artwork.
 **TV performance.** The base layer is plain fills and box-shadows (no blur, no filter), animated only with opacity
 and transform. Keep glass panels few and static on the TV; a thinner fill for a panel over video is fine
 (`html.tv .osd-panel { --glass-fill: ... }`).
+
+## 11. Windows app chrome (0.3.3)
+
+The Windows apps (Terminal, Tube, Line: `windows/<App>.Windows`) are frameless, like the Zen browser: no native title
+bar, the caption buttons are drawn by the page. The window keeps the DWM shadow, the rounded Win11 corners, the resize
+borders, Aero Snap (drag to the edges, Win+arrows) and the Snap Layouts flyout on the maximize button.
+
+**Page side** (`src/WindowControls.tsx`, pure logic in `src/window-chrome.ts`). Render it once, last in the app
+root, with the WebView2 bridge; the shell detection stays in the app (`platform.ts`):
+
+```tsx
+// platform.ts
+export const webviewBridge = isWindowsApp ? (window as any).chrome.webview : null
+// App
+<WindowControls webview={webviewBridge} hidden={playerOrReaderFullscreen} />
+```
+
+It renders nothing without a bridge (browser, TV). With one it draws the pill (min, max / restore, close) at the top
+right and reports the drag region: the top `--chrome-h` strip right of the rail (full width with the phone bar) plus
+the rail's app-mark area, minus every visible element matching `INTERACTIVE` (buttons, links, fields, `[data-f]`,
+`.no-drag`, `[data-no-drag]`, `.sheet-backdrop`) and minus the pill. So buttons near the top stay clickable without
+reserving space; mark anything else that must stay clickable with `data-no-drag`. A toolbar at the top right should
+clear the pill: pad it by `var(--chrome-w)` under `html.win-app` (Line: `html.win-app .header { padding-right:
+var(--chrome-w) }`). The buttons are not focusable (no `data-f`): the d-pad model and the TV are unchanged.
+
+**Protocol** (JSON over `chrome.webview`):
+
+| direction | message | meaning |
+|---|---|---|
+| page -> host | `{type:'chrome', drag:[[x,y,w,h]...], min:[...], max:[...], close:[...]}` | physical px relative to the WebView2 (CSS px x devicePixelRatio, edges rounded on their own); `drag: []` hides it all |
+| page -> host | `'window:min'`, `'window:max'`, `'window:close'` | button clicks that reached the page (no host overlay) |
+| page -> host | `'window:hello'` | the controls mounted: send the state |
+| host -> page | `'window-state:normal\|max\|fullscreen'` | restore vs maximize icon; fullscreen hides everything |
+| host -> page | `'window-active:1\|0'` | `.is-inactive` dims the pill; `html.win-inactive` |
+| host -> page | `'window-hover:min\|max\|close\|'`, `'window-press:...'` | the host's overlay takes the mouse over the buttons, so their hover / pressed looks come from these |
+
+**Host side** (`windows/<App>.Windows/WindowChrome.cs`, the same file in each app; `app.manifest` declares Windows
+10/11, which a layered child window needs). The WebView2 is a child HWND of another process covering the whole
+client, so the form never sees `WM_NCHITTEST` over the page, and WebView2's own `app-region: drag` support covers
+dragging only (no caption buttons, so no Snap Layouts). Instead:
+
+- `WM_NCCALCSIZE` removes the caption only: the left / right / bottom frames stay non-client (native resize there),
+  the client starts at the window's top; maximized, the top is inset by the frame thickness.
+- A transparent child window (the overlay: `WS_EX_LAYERED | WS_EX_NOREDIRECTIONBITMAP`, never painted, the technique
+  Windows Terminal uses for its drag bar) sits above the WebView2, clipped by `SetWindowRgn` to the page's rects plus
+  a top resize strip. It answers `WM_NCHITTEST` (`HTCAPTION`, `HTMINBUTTON`, `HTMAXBUTTON`, `HTCLOSE`, `HTTOP*`) and
+  forwards the non-client mouse messages to the form, so `DefWindowProc` drags, snaps, maximizes on double-click and
+  shows the system menu. Button clicks never reach `DefWindowProc` (it would draw the classic buttons): the overlay
+  posts `SC_MINIMIZE` / `SC_MAXIMIZE` / `SC_RESTORE` / `SC_CLOSE` (close goes through `FormClosing`, so Tube's
+  close-to-tray still applies).
+- Snap Layouts: the forwarded `WM_NCMOUSEMOVE` with `HTMAXBUTTON` starts the flyout in the form's `DefWindowProc`;
+  the `WM_NCMOUSELEAVE` it then gets at once is swallowed while the overlay still has the mouse. Measured on
+  Windows 11: `DwmExtendFrameIntoClientArea` must not be called, it stops the flyout (the kept frames already give
+  the shadow and border).
+- The host's own pages (connecting, the retry page) carry `WindowChrome.PageCaption(...)`: a draggable top bar with
+  the same three buttons and messages, so a window with no server is still movable and closable.
