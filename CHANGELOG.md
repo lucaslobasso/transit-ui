@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1 (2026-11-29)
+
+**Route palette**: two colours added, Light Blue `#93b7be` and Mint Cream `#f1fffa` (`--palette-5`, `--palette-6`).
+Plum nav and Orchid accent unchanged. Apps re-sync (route only).
+
+- `--secondary` is Light Blue (selected chips, `.btn-secondary`): 7.66:1 on bg, Raisin on it 8.03:1.
+- `--paper` is Mint Cream (title pills, count badges): 16.03:1 on bg, Raisin on it 16.81:1. The nav text, current
+  item, focus and badge are Mint Cream too (10.54:1 on Plum, up from 9.33).
+- Lavender Blush is now the exact text tone (`--text` `#f6ebf2`, 14.20:1, was `#f1e9ee` 13.84:1); the nav label and
+  muted icons keep their Lavender Blush mixes.
+- test: the palette-roles test counts `--palette-n` per app (Route 6, others 4). App icon unchanged.
+
 ## 0.5.0 (2026-11-29)
 
 A fourth app, **Route**, and a shared **PIN gate** for every app server. Apps re-sync (now also

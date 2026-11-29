@@ -97,7 +97,9 @@ test('palette roles: every palette colour has a visible job', () => {
     const own = rootVars(`src/accents/${app}.css`);
     const t = { ...rootVars('src/tokens.css'), ...own };
     const used = new Set(Object.entries(own).filter(([k]) => !k.startsWith('--palette-')).map(([, x]) => x.toLowerCase()));
-    for (let i = 1; i <= 4; i++) assert.ok(used.has(own['--palette-' + i].toLowerCase()), `${app} palette-${i} ${own['--palette-' + i]} used as a role`);
+    const n = Object.keys(own).filter((k) => k.startsWith('--palette-')).length;
+    assert.equal(n, app === 'route' ? 6 : 4, `${app} palette size`);
+    for (let i = 1; i <= n; i++) assert.ok(used.has(own['--palette-' + i].toLowerCase()), `${app} palette-${i} ${own['--palette-' + i]} used as a role`);
     assert.notEqual(t['--nav-current'], 'var(--accent)', `${app} nav-current is the light colour, not the accent`);
   }
   // Tube: Platinum is the progress colour.
