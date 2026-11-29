@@ -31,13 +31,13 @@ tints behind content (`DESIGN.md`). Surfaces are the solid neutral steps below.
 
 | # | Name | Hex | Role |
 |---|------|-----|------|
-| 1 | Cerulean | `#477998` | identity; UI accent `--accent` `#4182ab` (4.56:1, 3.29:1 on surface-3): primary buttons, actions; focus `#7dafce` (8.11:1) |
+| 1 | Cerulean | `#477998` | identity; UI accent `--accent` `#5093bd` (4.77:1, 3.10:1 on surface-3; `#4182ab` before 0.4.1): primary buttons, actions; focus `#7dafce` (6.80:1) |
 | 2 | Tea Green | `#c4d6b0` | `--secondary` (selected chips, `.btn-secondary`), `--success` ("In library", the watched tick, intro zone), `--paper` and `--progress-fill` (resume bars): 12.39:1, on it `#1d1716` 11.46:1 |
-| 3 | Coffee Bean | `#291f1e` | the surfaces themselves: bg `#130e0e`, surface-1 `#1e1716`, surface-2 `#291f1e` (exact), surface-3 `#362a29` |
+| 3 | Coffee Bean | `#291f1e` | the page itself: bg `#291f1e` (exact, since 0.4.1; was `#130e0e`), surfaces step up from it: surface-1 `#342827`, surface-2 `#3f3130` (unselected chips), surface-3 `#4c3c3a` |
 | 4 | Brown Red | `#a3333d` | the nav (`--nav-surface`, exact): text `#ede8e3` 5.57:1, labels `#e4d2cf` 4.65:1, muted icons `#d7b2b1` 3.52:1, paper badge `#e2ecd7` 5.56:1, online dot Tea Green 4.39:1. Also `--warm` (tints only) and `--danger`, lightened at its hue to `#e5636d` (5.78:1; the raw colour is 2.81:1) |
 
 Text stays a warm neutral: `#ede8e3` (15.73:1), text-2 `#c9c0ba` (10.70:1), muted `#9d928d` (6.32:1, 5.29:1 on surface-2;
-lifted from `#958a85` so it keeps 4.5:1 on the Coffee Bean surface). Accent on surface-3 3.29:1.
+Since 0.4.1 text is 13.18:1, text-2 8.96:1 and muted `#a69c97` 5.98:1 (4.62:1 on surface-2). Accent on surface-3 3.10:1.
 
 ## Tube: Molten Lava on Dark Coffee
 
@@ -64,8 +64,8 @@ signal.
 | # | Name | Hex | Role |
 |---|------|-----|------|
 | 1 | Sea Green | `#4c956c` | identity; UI accent `--accent` `#3ea36a` (6.08:1, 4.55:1 on surface-3): actions, focus `#4fbc7f`, and `--progress-fill` (reading progress, solid since 0.4.0) |
-| 2 | Turf Green | `#2c6e49` | the nav (`--nav-surface`, exact: Light Yellow on it 5.97:1, labels `#dfe8cc` 4.82:1, muted icons `#cadabd` 4.16:1, online dot `#98d7a5` 3.67:1) and the `--secondary` fill (selected chips and segments, `.btn-secondary`): 3.14:1 against bg, Light Yellow on it 5.97:1. A fill only, never text. Also `--warm` (tints only) and the read-chapter edge |
-| 3 | Light Yellow | `#fefee3` | `--on-secondary`; `--paper` with Onyx text (17.65:1: unread counts, also on the nav); the EPUB reader's sepia page (Onyx text, Turf links 5.97:1); text tone: `--text` `#f5f4dc` (17.23:1, toned down a little for long sessions), text-2 `#cfcdb6`, muted `#918f7d` (5.87:1) |
-| 4 | Onyx | `#171614` | `--surface-1`; bg `#0f0f0d`, surface-2 `#201f1c`, surface-3 `#2b2a26` |
+| 2 | Turf Green | `#2c6e49` | the nav (`--nav-surface`, exact: Light Yellow on it 5.97:1, labels `#dfe8cc` 4.82:1, muted icons `#cadabd` 4.16:1, online dot `#98d7a5` 3.67:1) and, lightened at its hue to `#307850` since 0.4.1, the `--secondary` fill (selected chips and segments, `.btn-secondary`): 3.08:1 against bg, Light Yellow on it 5.22:1. A fill only, never text. Also `--warm` (tints only) and the read-chapter edge |
+| 3 | Light Yellow | `#fefee3` | `--on-secondary`; `--paper` with Onyx text (17.65:1: unread counts, also on the nav); the EPUB reader's sepia page (Onyx text, Turf links 5.97:1); text tone: `--text` `#f5f4dc` (17.23:1, toned down a little for long sessions), text-2 `#cfcdb6`, muted `#a09f8f` (6.16:1, 4.59:1 on surface-2; was `#918f7d`) |
+| 4 | Onyx | `#171614` | `--on-paper`; the neutrals are warm near-blacks around it: since 0.4.1 bg `#201f1c` (was `#0f0f0d`; the old unselected chip colour), surface-1 `#2b2a26`, surface-2 `#363531`, surface-3 `#42403b` |
 
 Danger and success keep the `tokens.css` defaults (`#ef6f62` 6.51:1, `#6cc68a`).
