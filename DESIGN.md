@@ -12,7 +12,7 @@ icons and behaviour are fixed.
 
 ## Palette
 
-Each app has a four-colour Coolors palette (`--palette-1..4` in `src/accents/<app>.css`, details in
+Each app has a four-colour Coolors palette (Route six since 0.5.1) (`--palette-1..4` in `src/accents/<app>.css`, details in
 `docs/palettes.md`). Use these colours and tints of them only. No off-palette accents.
 
 Every palette colour has one clear, visible job (tested: each `--palette-n` is used as a role):
@@ -33,7 +33,9 @@ Every palette colour has one clear, visible job (tested: each `--palette-n` is u
 | | Light Yellow `#fefee3` | text, paper pills, unread / count badges, nav text |
 | Route | Plum `#5e2a55` | the nav, exact; the app icon's colour; `--warm` (0.5.0) |
 | | Orchid `#c98bc0` | the accent, exact: actions, focus, progress (Raisin text on it) |
-| | Lavender Blush `#f6ebf2` | paper pills, selected chips and `.btn-secondary`, count badges, nav text |
+| | Lavender Blush `#f6ebf2` | the text tone (`--text`, exact); the nav label and muted icons are mixes of it |
+| | Light Blue `#93b7be` | secondary: selected chips and `.btn-secondary` (Raisin text on it) |
+| | Mint Cream `#f1fffa` | paper pills, count badges, nav text, current item and badge |
 | | Raisin `#1f191d` | text on paper and on the secondary fill; the neutrals are warm near-blacks tinted toward Plum (`--bg` `#241d22`) |
 
 Tints are allowed only where contrast needs them (accents on dark, nav muted icons). Tube's danger is a rose
