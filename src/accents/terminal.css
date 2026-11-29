@@ -33,10 +33,10 @@
 
   --accent-identity: #477998;
   --accent-identity-rgb: 71, 121, 152;
-  --accent: #5093bd;
-  --accent-rgb: 80, 147, 189;
-  --on-accent: #060b0e;
-  --focus: #7dafce;
+  --accent: #d26e77;
+  --accent-rgb: 210, 110, 119;
+  --on-accent: #120809;
+  --focus: #e09aa0;
 
   --secondary: #c4d6b0;
   --secondary-rgb: 196, 214, 176;
@@ -44,9 +44,9 @@
   --success: #c4d6b0;
   --success-rgb: 196, 214, 176;
   --on-success: #1d1716;
-  --danger: #e5636d;
-  --danger-rgb: 229, 99, 109;
-  --on-danger: #200a0c;
+  --danger: #f29a3e;
+  --danger-rgb: 242, 154, 62;
+  --on-danger: #1a0d05;
 
   --paper: #c4d6b0;
   --paper-rgb: 196, 214, 176;
@@ -62,15 +62,15 @@
      text #ede8e3 5.57, label #e4d2cf (88% mix) 4.65, muted icons #d7b2b1 (70%) 3.52, Tea Green
      online dot 4.39, the paper badge 5.56 (Coffee Bean on it 14.51). No edge: the colour
      block separates. */
-  --nav-surface: #a3333d;
-  --nav-surface-rgb: 163, 51, 61;
+  --nav-surface: #477998;
+  --nav-surface-rgb: 71, 121, 152;
   --nav-edge: transparent;
-  --nav-text: #ede8e3;
-  --nav-text-rgb: 237, 232, 227;
-  --nav-label: #e4d2cf;
-  --nav-muted: #d7b2b1;
-  --nav-current: #ede8e3;
-  --nav-focus: #ede8e3;
+  --nav-text: #ffffff;
+  --nav-text-rgb: 255, 255, 255;
+  --nav-label: #fafcfd;
+  --nav-muted: #d3e1ea;
+  --nav-current: #ffffff;
+  --nav-focus: #ffffff;
   --nav-badge: #e2ecd7;
   --on-nav-badge: #1d1716;
   --nav-online: #c4d6b0;

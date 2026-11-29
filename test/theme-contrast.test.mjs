@@ -33,7 +33,7 @@ const ROLES = ['--bg', '--bg-rgb', '--surface-1', '--surface-1-rgb', '--surface-
   '--nav-focus', '--nav-badge', '--on-nav-badge', '--nav-online'];
 
 /** Palette colour each app's nav is painted in (exact), and the job of each palette colour. */
-const NAV_COLOUR = { terminal: '#a3333d', tube: '#6f1a07', line: '#2c6e49' };
+const NAV_COLOUR = { terminal: '#477998', tube: '#6f1a07', line: '#2c6e49' };
 
 for (const app of ['terminal', 'tube', 'line']) {
   test(`${app} theme: every role set, -rgb twins match, WCAG contrast`, () => {
