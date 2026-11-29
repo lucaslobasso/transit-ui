@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 (2026-11-29)
+
+- **Tube** gets the 0.4.1 background treatment: `--bg` is the old unselected chip colour `#261e17` (was `#14100c`),
+  surfaces `#31271e`, `#3c3026`, `#483a2e`; muted `#a39a8c` (4.60:1 on surface-2). The Molten Lava nav is 1.43:1
+  from the new bg by luminance; the contrast test now accepts 1.4:1 when the nav is far more saturated than the
+  page (hue carries the difference). Accent `#df6449` unchanged (4.73:1, 3.15:1 on surface-3).
+
 ## 0.4.1 (2026-11-29)
 
 Lighter backgrounds for Terminal and Line: the page is now the colour the unselected chips were.

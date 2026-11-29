@@ -44,9 +44,9 @@ Since 0.4.1 text is 13.18:1, text-2 8.96:1 and muted `#a69c97` 5.98:1 (4.62:1 on
 | # | Name | Hex | Role |
 |---|------|-----|------|
 | 1 | Molten Lava | `#6f1a07` | identity, the nav (`--nav-surface`, exact: Ivory Mist on it 10.34:1, labels and muted icons `#c7a796` 5.14:1, online dot 5.52:1) and `--warm` (tints only). Too dark for a UI accent as is: `--accent` is its hue lightened, `#df6449` (5.46:1, 4.15:1 on surface-3), focus `#f0937a` (8.26:1) |
-| 2 | Ivory Mist | `#f7f3e3` | `--text` (17.03:1); text-2 `#d2cbba` (11.71:1), muted `#9a9081` (6.02:1). `--paper` with Dark Coffee text (14.16:1): the playing track row, the Library title; nav text and badges |
+| 2 | Ivory Mist | `#f7f3e3` | `--text` (17.03:1); text-2 `#d2cbba` (11.71:1), muted `#a39a8c` (5.90:1, 4.60:1 on surface-2; was `#9a9081`). `--paper` with Dark Coffee text (14.16:1): the playing track row, the Library title; nav text and badges |
 | 3 | Platinum | `#ecf0f1` | `--secondary` (selected chips, secondary buttons, count badges) and `--progress-fill`: 16.50:1, on it Dark Coffee 13.72:1 |
-| 4 | Dark Coffee | `#2b2118` | neutrals: bg `#14100c`, surfaces `#1c1611` `#261e17` `#322820`; `--on-secondary` |
+| 4 | Dark Coffee | `#2b2118` | neutrals: since 0.4.1 bg `#261e17` (was `#14100c`; the old unselected chip colour; the Molten Lava nav is 1.43:1 from it, told apart by its saturation), surfaces `#31271e` `#3c3026` `#483a2e`; `--on-secondary` |
 
 **Icon tile.** Molten Lava is near-black, so the app icon's tile is tinted to the UI accent `#df6449` (`tile` in
 tools/appicons/design.mjs) rather than to the identity. Until 0.4.0 it was the 0.3.x ember `#ef6a2a`; 0.4.0
