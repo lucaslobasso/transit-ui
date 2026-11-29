@@ -48,9 +48,9 @@ lifted from `#958a85` so it keeps 4.5:1 on the Coffee Bean surface). Accent on s
 | 3 | Platinum | `#ecf0f1` | `--secondary` (selected chips, secondary buttons, count badges) and `--progress-fill`: 16.50:1, on it Dark Coffee 13.72:1 |
 | 4 | Dark Coffee | `#2b2118` | neutrals: bg `#14100c`, surfaces `#1c1611` `#261e17` `#322820`; `--on-secondary` |
 
-**Icon tile.** Molten Lava is near-black, so the app icon's tile is tinted to the 0.3.x ember `#ef6a2a` (`tile` in
-tools/appicons/design.mjs) rather than to the identity. 0.4.0 leaves the icons as they are (the in-app accent moved
-to `#df6449`); regenerating the tiles at the new accent is a separate change.
+**Icon tile.** Molten Lava is near-black, so the app icon's tile is tinted to the UI accent `#df6449` (`tile` in
+tools/appicons/design.mjs) rather than to the identity. Until 0.4.0 it was the 0.3.x ember `#ef6a2a`; 0.4.0
+regenerated `appicons/tube/**` at the new accent.
 
 **Accent vs danger.** 0.2.2 lightened Molten Lava to a red `#e8360f` (hue 11), which sat next to `--danger` `#ef6f62`
 (hue 5): a selected item and an error looked alike. 0.3.0 moved Tube's `--danger` to a rose `#f2679b` at hue 337

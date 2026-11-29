@@ -3,8 +3,8 @@
 ## 0.4.0 (2026-11-28)
 
 "Quiet": the acrylic glass look is gone. Solid surfaces with a 1px hairline, each app's palette and tints only,
-the accent kept for the primary action, the current selection, focus and progress. Layout, nav structure, Fira Code,
-icons and behaviour are unchanged. Rules in the new `DESIGN.md`. Apps re-sync and drop the `glass.web.css` import.
+the accent kept for the primary action, the current selection, focus and progress. Layout, nav structure, Fira Code
+and behaviour are unchanged. Rules in the new `DESIGN.md`. Apps re-sync and drop the `glass.web.css` import.
 
 - **Deleted `src/glass.web.css`** (the web-only backdrop blur). Re-syncing removes the vendored copy (stale files
   in `transit.json` are deleted); apps remove `if (!__TIZEN__) void import('./ui/transit/src/glass.web.css')` from
@@ -15,8 +15,8 @@ icons and behaviour are unchanged. Rules in the new `DESIGN.md`. Apps re-sync an
   are removed. `--glass` / `--glass-strong` stay as low-alpha hover tints. `--bg-ambient` and `--nav-tint` are
   `none` in every theme (kept so references stay valid). New `--nav-current`: the current nav item's colour.
 - **Tube accent** back on the palette: Molten Lava's hue 11 lightened, `#df6449` (was the ember `#ef6a2a`),
-  `--focus` `#f0937a`; 5.46:1 on bg, on-accent 5.56:1, 34 degrees from the rose `--danger`. The app icon tiles are
-  unchanged.
+  `--focus` `#f0937a`; 5.46:1 on bg, on-accent 5.56:1, 34 degrees from the rose `--danger`. The Tube app icon
+  tile follows it (`tile` `#df6449` in tools/appicons/design.mjs; `appicons/tube/**` regenerated).
 - **Nav on colour, palette roles.** The rail, drawer and phone bar are a solid block of a palette colour, exact:
   Terminal Brown Red `#a3333d`, Tube Molten Lava `#6f1a07`, Line Turf Green `#2c6e49`; light icons and labels on it.
   Every palette colour now has one visible job (table in `DESIGN.md`). New tokens: `--nav-text` (+ `-rgb`),
