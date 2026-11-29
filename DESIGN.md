@@ -20,15 +20,15 @@ Every palette colour has one clear, visible job (tested: each `--palette-n` is u
 | App | Colour | Job |
 |---|---|---|
 | Terminal | Brown Red `#a3333d` | the nav: rail, drawer and phone bar, exact (`--nav-surface`); also `--danger` lightened `#e5636d` |
-| | Coffee Bean `#291f1e` | the content background and surfaces (`--bg` `#130e0e`, surface-2 exact) |
+| | Coffee Bean `#291f1e` | the content background (`--bg`, exact since 0.4.1); surfaces step up from it |
 | | Cerulean `#477998` | the accent, lightened `#4182ab`: primary buttons, focus ring, actions |
 | | Tea Green `#c4d6b0` | secondary: progress, watched / in library, selected chips, `.btn-secondary`, title pills (tint `#e2ecd7`), count badges |
 | Tube | Molten Lava `#6f1a07` | the nav, exact; its hue lightened `#df6449` is the accent (actions, focus) |
 | | Dark Coffee `#2b2118` | the content background and surfaces (`--bg` `#14100c`) |
 | | Ivory Mist `#f7f3e3` | text, paper pills (the playing row, titles), nav text and badges |
 | | Platinum `#ecf0f1` | secondary: progress (`--progress-fill`), selected chips, secondary buttons, count badges |
-| Line | Turf Green `#2c6e49` | the nav, exact; also the secondary fill (selected chips, `.btn-secondary`), tying them to the rail |
-| | Onyx `#171614` | the content background and surfaces (`--bg` `#0f0f0d`, surface-1 exact) |
+| Line | Turf Green `#2c6e49` | the nav, exact; also the secondary fill (selected chips, `.btn-secondary`; lightened at its hue to `#307850` in 0.4.1 to stand off the bg), tying them to the rail |
+| | Onyx `#171614` | text on paper; the neutrals are warm near-blacks around it (`--bg` `#201f1c` since 0.4.1) |
 | | Sea Green `#4c956c` | the accent, lightened `#3ea36a`: actions, focus, reading progress |
 | | Light Yellow `#fefee3` | text, paper pills, unread / count badges, nav text |
 

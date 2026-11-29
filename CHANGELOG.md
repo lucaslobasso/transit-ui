@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.1 (2026-11-29)
+
+Lighter backgrounds for Terminal and Line: the page is now the colour the unselected chips were.
+
+- **Terminal**: `--bg` is Coffee Bean exactly, `#291f1e` (was `#130e0e`); surfaces step up from it: `#342827`,
+  `#3f3130`, `#4c3c3a`. Accent lifted at its hue to `#5093bd` (4.77:1 on bg, 3.10:1 on surface-3) and muted to
+  `#a69c97` (4.62:1 on surface-2).
+- **Line**: `--bg` `#201f1c` (was `#0f0f0d`); surfaces `#2b2a26`, `#363531`, `#42403b`. Muted `#a09f8f` (4.59:1 on
+  surface-2); the secondary fill (selected chips) is Turf Green lightened at its hue to `#307850` (3.08:1 on bg,
+  Light Yellow on it 5.22:1). The nav stays Turf Green exact.
+- Tube is unchanged. Apps also update their own hard-coded start-up colours (theme-color, manifest, Windows host).
+
 ## 0.4.0 (2026-11-28)
 
 "Quiet": the acrylic glass look is gone. Solid surfaces with a 1px hairline, each app's palette and tints only,
