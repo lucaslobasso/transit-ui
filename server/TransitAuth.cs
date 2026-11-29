@@ -18,6 +18,8 @@
 // PBKDF2-SHA256 (210k iterations, 16-byte salt). Session cookie (transit_session): base64url(name|version|issued)
 // + "." + base64url(HMAC-SHA256), HttpOnly, SameSite=Lax, 400 days; a PIN change, rename or delete changes the
 // user's version, which ends their sessions. 5 wrong PINs per (name, remote IP) lock that pair for 60 s (423).
+// Media token (TV): GET /api/auth/token (cookie or device header) -> { token, expires }, 12 h, signed with a "media"
+// label; accepted as ?tt= on GET/HEAD under /api except /api/auth/*, for img / video / audio that send no headers.
 
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
@@ -60,10 +62,10 @@ public sealed class TransitAuthOptions
     /// <summary>PBKDF2 iterations for new PINs (stored per user, so old hashes keep working).</summary>
     public int Iterations { get; set; } = TransitAuth.DefaultIterations;
     /// <summary>
-    /// Also accept the device key as ?transit_device= on GET/HEAD: media elements (img, video, audio) on the TV
-    /// cannot send headers.
+    /// Lifetime of a media token (GET /api/auth/token): media elements (img, video, audio, CSS backgrounds) on the TV
+    /// cannot send headers and its file:// page cannot use the cookie, so it appends ?tt=&lt;token&gt; to media URLs.
     /// </summary>
-    public bool AllowDeviceQuery { get; set; } = true;
+    public TimeSpan MediaTokenLifetime { get; set; } = TimeSpan.FromHours(12);
     public Func<DateTimeOffset> Clock { get; set; } = () => DateTimeOffset.UtcNow;
 
     static string? Env(string name)
@@ -100,6 +102,8 @@ public sealed record TransitLoginBody(string? Name, string? Pin);
 public sealed record TransitUserBody(string? Name, string? Pin, string? JellyfinUser);
 public sealed record TransitErrorBody(string Error);
 public sealed record TransitLockedBody(string Error, int RetryAfter);
+/// <summary>A media token and its expiry (unix seconds).</summary>
+public sealed record TransitTokenBody(string Token, long Expires);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = true,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, PropertyNameCaseInsensitive = true)]
@@ -112,6 +116,7 @@ public sealed record TransitLockedBody(string Error, int RetryAfter);
 [JsonSerializable(typeof(TransitUserBody))]
 [JsonSerializable(typeof(TransitErrorBody))]
 [JsonSerializable(typeof(TransitLockedBody))]
+[JsonSerializable(typeof(TransitTokenBody))]
 public sealed partial class TransitAuthJson : JsonSerializerContext
 {
 }
@@ -247,7 +252,8 @@ public sealed class TransitUserStore(string path)
 public sealed class TransitAuth
 {
     public const string DeviceHeader = "X-Transit-Device";
-    public const string DeviceQuery = "transit_device";
+    /// <summary>The media token's query parameter (GET/HEAD under ProtectPrefix, never /api/auth/*).</summary>
+    public const string MediaQuery = "tt";
     /// <summary>CurrentUser() of a request authenticated by the device key.</summary>
     public const string DeviceUser = "device";
     public const string UserItem = "transit.user";
@@ -292,26 +298,40 @@ public sealed class TransitAuth
     /// <summary>The Jellyfin account of the signed-in user (Terminal), or null.</summary>
     public static string? JellyfinUser(HttpContext ctx) => ctx.Items.TryGetValue(JellyfinItem, out var v) ? v as string : null;
 
-    /// <summary>Works out who the request is and stores it in HttpContext.Items.</summary>
+    /// <summary>
+    /// Works out who the request is (cookie, device header, else a media token on a media request) and stores it
+    /// in HttpContext.Items.
+    /// </summary>
     public TransitIdentity Identify(HttpContext ctx)
     {
         var isDevice = IsDevice(ctx.Request);
         TransitUser? user = null;
         if (Enabled && ctx.Request.Cookies.TryGetValue(Options.CookieName, out var token)) user = VerifyToken(token);
+        if (user is null && !isDevice && Enabled && MediaTokenAllowed(ctx.Request) && ctx.Request.Query.TryGetValue(MediaQuery, out var tt))
+        {
+            var m = VerifyMediaToken(tt.ToString());
+            if (m.Device) isDevice = true;
+            else user = m.User;
+        }
         var id = new TransitIdentity(user?.Name ?? (isDevice ? DeviceUser : null), isDevice && user is null, user?.JellyfinUser);
         if (id.User is not null) ctx.Items[UserItem] = id.User;
         if (id.JellyfinUser is not null) ctx.Items[JellyfinItem] = id.JellyfinUser;
         return id;
     }
 
+    /// <summary>The device key in X-Transit-Device (constant-time compare).</summary>
     public bool IsDevice(HttpRequest req)
     {
         if (device is null) return false;
         var given = req.Headers[DeviceHeader].ToString();
-        if (given.Length == 0 && Options.AllowDeviceQuery && (HttpMethods.IsGet(req.Method) || HttpMethods.IsHead(req.Method)))
-            given = req.Query[DeviceQuery].ToString();
         return given.Length > 0 && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), device);
     }
+
+    /// <summary>?tt= counts only on GET/HEAD under ProtectPrefix and never under /api/auth (admin, token renewal).</summary>
+    public bool MediaTokenAllowed(HttpRequest req) =>
+        (HttpMethods.IsGet(req.Method) || HttpMethods.IsHead(req.Method))
+        && req.Path.StartsWithSegments(Options.ProtectPrefix, StringComparison.OrdinalIgnoreCase)
+        && !req.Path.StartsWithSegments(AuthBase, StringComparison.OrdinalIgnoreCase);
 
     public bool IsOpen(PathString path)
     {
@@ -388,31 +408,73 @@ public sealed class TransitAuth
 
     // ---- session cookie ------------------------------------------------------------------------------------
 
-    /// <summary>base64url(name|version|issuedUnix) + "." + base64url(HMAC-SHA256 of that text).</summary>
-    public string IssueToken(TransitUser user, DateTimeOffset issued)
+    /// <summary>
+    /// base64url(name|version|time) + "." + base64url(HMAC-SHA256 of purpose + ":" + that text). The purpose label
+    /// ("session", "media") keeps a cookie from passing as a media token and back.
+    /// </summary>
+    string Sign(string purpose, string name, long version, long time)
     {
         if (key is null) throw new InvalidOperationException("the PIN gate is off (TRANSIT_SECRET)");
-        var payload = B64(Encoding.UTF8.GetBytes(user.Name + "|" + user.Version + "|" + issued.ToUnixTimeSeconds()));
-        return payload + "." + B64(HMACSHA256.HashData(key, Encoding.ASCII.GetBytes(payload)));
+        var payload = B64(Encoding.UTF8.GetBytes(name + "|" + version + "|" + time));
+        return payload + "." + B64(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(purpose + ":" + payload)));
     }
 
-    /// <summary>The user a cookie value is valid for (signature, user, version, age), or null.</summary>
-    public TransitUser? VerifyToken(string? token)
+    /// <summary>(name, version, time) of a signed value for <paramref name="purpose"/>, or null.</summary>
+    (string Name, long Version, long Time)? Open(string purpose, string? token)
     {
         if (key is null || string.IsNullOrEmpty(token) || token.Length > 1024) return null;
         var dot = token.IndexOf('.');
         if (dot <= 0) return null;
         var payload = token[..dot];
         var sig = Unb64(token[(dot + 1)..]);
-        if (sig is null || !CryptographicOperations.FixedTimeEquals(sig, HMACSHA256.HashData(key, Encoding.ASCII.GetBytes(payload)))) return null;
+        if (sig is null || !CryptographicOperations.FixedTimeEquals(sig, HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(purpose + ":" + payload)))) return null;
         var raw = Unb64(payload);
         if (raw is null) return null;
         var parts = Encoding.UTF8.GetString(raw).Split('|');
-        if (parts.Length != 3 || !long.TryParse(parts[1], out var version) || !long.TryParse(parts[2], out var issued)) return null;
+        if (parts.Length != 3 || !long.TryParse(parts[1], out var version) || !long.TryParse(parts[2], out var time)) return null;
+        return (parts[0], version, time);
+    }
+
+    TransitUser? UserAt(string name, long version)
+    {
+        var user = Users.Find(name);
+        return user is not null && user.Version == version && user.Name == name ? user : null;
+    }
+
+    /// <summary>The session cookie value for <paramref name="user"/>: base64url(name|version|issuedUnix) + "." + HMAC.</summary>
+    public string IssueToken(TransitUser user, DateTimeOffset issued) => Sign("session", user.Name, user.Version, issued.ToUnixTimeSeconds());
+
+    /// <summary>The user a cookie value is valid for (signature, user, version, age), or null.</summary>
+    public TransitUser? VerifyToken(string? token)
+    {
+        if (Open("session", token) is not { } t) return null;
         var now = Options.Clock().ToUnixTimeSeconds();
-        if (issued > now + 300 || now - issued > (long)Options.SessionMaxAge.TotalSeconds) return null;
-        var user = Users.Find(parts[0]);
-        return user is not null && user.Version == version && user.Name == parts[0] ? user : null;
+        if (t.Time > now + 300 || now - t.Time > (long)Options.SessionMaxAge.TotalSeconds) return null;
+        return UserAt(t.Name, t.Version);
+    }
+
+    /// <summary>
+    /// A media token (?tt=) for a user, or for the device (<paramref name="user"/> null: an empty name):
+    /// base64url(name|version|expiryUnix) + "." + HMAC with the "media" label. Returns it with its expiry.
+    /// </summary>
+    public (string Token, DateTimeOffset Expires) IssueMediaToken(TransitUser? user, DateTimeOffset now)
+    {
+        var expires = DateTimeOffset.FromUnixTimeSeconds((now + Options.MediaTokenLifetime).ToUnixTimeSeconds());
+        if (user is null && device is null) throw new InvalidOperationException("no device key (TRANSIT_DEVICE_KEY)");
+        // A device token is signed with the device key in its label: changing the key ends them.
+        var purpose = user is null ? "media-device:" + Options.DeviceKey : "media";
+        return (Sign(purpose, user?.Name ?? "", user?.Version ?? 0, expires.ToUnixTimeSeconds()), expires);
+    }
+
+    /// <summary>Who a media token stands for: a user (still at that version), the device, or nobody.</summary>
+    public (TransitUser? User, bool Device) VerifyMediaToken(string? token)
+    {
+        var now = Options.Clock().ToUnixTimeSeconds();
+        if (Open("media", token) is { } t)
+            return t.Time >= now && t.Name.Length > 0 ? (UserAt(t.Name, t.Version), false) : (null, false);
+        if (device is not null && Open("media-device:" + Options.DeviceKey, token) is { } d)
+            return (null, d.Time >= now && d.Name.Length == 0);
+        return (null, false);
     }
 
     void SetCookie(HttpContext ctx, TransitUser user) => AppendCookie(ctx, IssueToken(user, Options.Clock()));
@@ -489,6 +551,17 @@ public sealed class TransitAuth
         var signedIn = id.User is not null && !id.Device;
         ctx.Response.Headers.CacheControl = "no-store";
         return ctx.Response.WriteAsJsonAsync(new TransitStateBody(Required, signedIn, signedIn ? id.User : null, id.Device), TransitAuthJson.Default.TransitStateBody);
+    }
+
+    /// <summary>GET /api/auth/token: a media token for the caller (cookie or device header; never from ?tt=).</summary>
+    internal Task MediaToken(HttpContext ctx)
+    {
+        if (!Enabled) return Error(ctx, StatusCodes.Status503ServiceUnavailable, "The PIN gate is off (TRANSIT_SECRET is not set)");
+        var id = Identify(ctx);
+        if (!id.Authenticated) return Error(ctx, StatusCodes.Status401Unauthorized, "Sign in to " + Options.AppName);
+        var (token, expires) = IssueMediaToken(id.Device ? null : Users.Find(id.User), Options.Clock());
+        ctx.Response.Headers.CacheControl = "no-store";
+        return ctx.Response.WriteAsJsonAsync(new TransitTokenBody(token, expires.ToUnixTimeSeconds()), TransitAuthJson.Default.TransitTokenBody);
     }
 
     internal Task ListNames(HttpContext ctx)
@@ -740,7 +813,7 @@ public static class TransitAuthExtensions
     }
 
     /// <summary>
-    /// GET /api/auth/state, GET /api/auth/users, POST /api/auth/login, POST /api/auth/logout,
+    /// GET /api/auth/state, GET /api/auth/users, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/token,
     /// GET/POST /api/auth/admin/users, PUT/DELETE /api/auth/admin/users/{name}.
     /// </summary>
     public static IEndpointRouteBuilder MapTransitAuth(this IEndpointRouteBuilder endpoints)
@@ -752,6 +825,7 @@ public static class TransitAuthExtensions
         endpoints.MapGet(b + "/users", new RequestDelegate(auth.ListNames));
         endpoints.MapPost(b + "/login", new RequestDelegate(auth.LoginEndpoint));
         endpoints.MapPost(b + "/logout", new RequestDelegate(auth.Logout));
+        endpoints.MapGet(b + "/token", new RequestDelegate(auth.MediaToken));
         endpoints.MapGet(b + "/admin/users", new RequestDelegate(auth.AdminList));
         endpoints.MapPost(b + "/admin/users", new RequestDelegate(auth.AdminCreate));
         endpoints.MapPut(b + "/admin/users/{name}", new RequestDelegate(auth.AdminUpdate));

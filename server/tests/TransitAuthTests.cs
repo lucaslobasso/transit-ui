@@ -262,9 +262,8 @@ public class TransitAuthTests
         Assert.Equal("device|-", await me.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/me", device: "dev-key-124")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/me", device: "")).StatusCode);
-        // the query form, for media elements: GET only
-        Assert.Equal(HttpStatusCode.OK, (await Get(c, "/api/me?transit_device=dev-key-123")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(c, HttpMethod.Post, "/api/auth/admin/users?transit_device=dev-key-123", "{}")).StatusCode);
+        // the raw key never works as a query parameter (media use ?tt=)
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/me?transit_device=dev-key-123")).StatusCode);
         var state = await Json(await Get(c, "/api/auth/state", device: "dev-key-123"));
         Assert.True(state.GetProperty("device").GetBoolean());
         Assert.False(state.GetProperty("signedIn").GetBoolean());
@@ -387,6 +386,64 @@ public class TransitAuthTests
         Assert.Equal(HttpStatusCode.NoContent, (await Send(c, HttpMethod.Delete, "/api/auth/admin/users/anna", null, kai)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(c, HttpMethod.Delete, "/api/auth/admin/users/anna", null, kai)).StatusCode);
         Assert.Single(f.Auth.Users.All());
+    }
+
+    // ---- media token --------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Media_token_signs_in_get_and_head_media_requests_only()
+    {
+        await using var f = new Fixture();
+        f.AddUser("kai", "1234", jellyfin: "kaiman");
+        var c = await f.Client();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/auth/token")).StatusCode);
+
+        // a user's token (cookie) and a device token (header)
+        var cookie = CookieOf(await Login(c, "kai", "1234"));
+        var body = await Json(await Get(c, "/api/auth/token", cookie));
+        var tt = body.GetProperty("token").GetString()!;
+        Assert.Equal(f.Now.AddHours(12).ToUnixTimeSeconds(), body.GetProperty("expires").GetInt64());
+        Assert.Equal("kai|kaiman", await (await Get(c, "/api/me?tt=" + tt)).Content.ReadAsStringAsync());
+        var head = await c.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/api/me?tt=" + tt));
+        Assert.NotEqual(HttpStatusCode.Unauthorized, head.StatusCode);
+        var dev = (await Json(await Get(c, "/api/auth/token", device: "dev-key-123"))).GetProperty("token").GetString()!;
+        Assert.Equal("device|-", await (await Get(c, "/api/me?tt=" + dev)).Content.ReadAsStringAsync());
+
+        // never on POST / PUT / DELETE, never on /api/auth (admin, renewing itself)
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(c, HttpMethod.Post, "/api/auth/admin/users?tt=" + tt, "{\"name\":\"x\",\"pin\":\"1234\"}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(c, HttpMethod.Delete, "/api/auth/admin/users/kai?tt=" + tt, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/auth/admin/users?tt=" + tt)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/auth/token?tt=" + tt)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Send(c, HttpMethod.Post, "/api/me?tt=" + tt, null)).StatusCode);
+
+        // tampered, or a session cookie value passed as a token (another purpose label)
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/me?tt=" + tt[..^2] + (tt[^2] == 'x' ? "yy" : "xx"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/me?tt=" + cookie.Split('=', 2)[1])).StatusCode);
+        Assert.Null(f.Auth.VerifyToken(tt));
+
+        // expired after 12 h
+        f.Now = f.Now.AddHours(12).AddSeconds(1);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/me?tt=" + tt)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/me?tt=" + dev)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Media_token_ends_with_a_version_bump_or_a_new_device_key()
+    {
+        await using var f = new Fixture();
+        f.AddUser("kai", "1234");
+        var auth = f.Auth;
+        var (tt, _) = auth.IssueMediaToken(auth.Users.Find("kai"), f.Now);
+        Assert.Equal("kai", auth.VerifyMediaToken(tt).User?.Name);
+        auth.Users.Change(list => { list[0].Version++; return true; });
+        Assert.Null(auth.VerifyMediaToken(tt).User);
+
+        var (dt, _) = auth.IssueMediaToken(null, f.Now);
+        Assert.True(auth.VerifyMediaToken(dt).Device);
+        var rotated = new TransitAuth(new TransitAuthOptions { Secret = "s3cret", DeviceKey = "new-key", UsersPath = f.UsersPath, Clock = () => f.Now });
+        Assert.False(rotated.VerifyMediaToken(dt).Device);
+        var noDevice = new TransitAuth(new TransitAuthOptions { Secret = "s3cret", DeviceKey = null, UsersPath = f.UsersPath, Clock = () => f.Now });
+        Assert.False(noDevice.VerifyMediaToken(dt).Device);
     }
 
     // ---- the users file ------------------------------------------------------------------------------------
