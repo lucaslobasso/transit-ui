@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { measureApp } from '../tools/appicon-ratios.mjs'
 
 const tol = (size) => Math.max(0.03, 1 / size)
-for (const app of ['terminal', 'tube', 'line']) {
+for (const app of ['terminal', 'tube', 'line', 'route']) {
   test(`${app}: glyph proportions match icon-512 at every size`, () => {
     const all = measureApp(app)
     const ref = all.find((m) => m.name === 'icon-512.png')

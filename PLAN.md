@@ -3,6 +3,8 @@
 ## Context
 Terminal (video/Jellyfin), Tube (YouTube Music) and Line (manga/ebooks) are one service with three front-ends, all Preact 10 + Vite + `focus.ts`/`data-f` d-pad + Tizen 5.0 (Chromium 63) shell. They look unrelated (3 palettes, 3 nav layouts, system fonts, placeholder or missing icons) and each has nav bugs and unfinished bits. Goal: finished-product look/feel/experience with a shared identity.
 
+0.5.0 (2026-11-29): a fourth app, **Route** (files and a player, plum theme), joins with the same pieces (`apps.route`), and every app server gets the shared PIN gate (`server/TransitAuth.cs` via the `server` set, `src/auth/` in the clients, the TV device key in the `.wgt`; docs/integration.md section 12). Apps integrate it in their own repos.
+
 User decisions: same nav system everywhere (left rail on TV/desktop, bottom bar on phone/tablet); shared neutral base + one accent per app; **Fira Code with ligatures on** as the bundled UI font; new private repo `lucaslobasso/transit-ui` vendored into each app by a sync script (no submodules/npm).
 
 ## Design spec (transit-ui)

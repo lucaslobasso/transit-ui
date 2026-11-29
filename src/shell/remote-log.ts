@@ -28,11 +28,13 @@ const FLUSH_MS = 4000
 
 /**
  * Removes anything that looks like a credential: query tokens, auth headers (any
- * `X-<Name>-Token`, e.g. X-Terminal-Token, X-Emby-Token), long hex keys.
+ * `X-<Name>-Token`, e.g. X-Terminal-Token, X-Emby-Token), the PIN gate's media token (?tt=) and
+ * device key (X-Transit-Device), long hex keys.
  */
 export function redact(text: string): string {
   return text
-    .replace(/((?:api_?key|token|access_?token|x-[a-z0-9]+-token)["']?\s*[=:]\s*["']?)[^\s&"',;)]+/gi, '$1***')
+    .replace(/((?:api_?key|token|access_?token|x-[a-z0-9]+-token|x-transit-device)["']?\s*[=:]\s*["']?)[^\s&"',;)]+/gi, '$1***')
+    .replace(/([?&]tt=)[^\s&"',;)#]+/gi, '$1***')
     .replace(/(Token=")[^"]*"/gi, '$1***"')
     .replace(/\b[0-9a-f]{32,}\b/gi, (m) => m.slice(0, 4) + '…')
 }

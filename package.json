@@ -1,13 +1,14 @@
 {
   "name": "transit-ui",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
-  "description": "Shared design system for Terminal, Tube and Line (plus Dial's settings page)",
+  "description": "Shared design system for Terminal, Tube, Line and Route (plus Dial's settings page)",
   "scripts": {
     "sync": "node sync.mjs all",
     "check": "node sync.mjs all --check",
     "test": "node --test test/",
+    "test:server": "dotnet test server/tests",
     "lint:css": "node tools/lint-css.mjs src"
   }
 }

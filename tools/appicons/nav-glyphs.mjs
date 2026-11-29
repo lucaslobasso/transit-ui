@@ -9,11 +9,13 @@
 //   - tube: the pipe, PIPE_VARIANTS.s20 (40 degrees, r 74, mouth 0.5 wide here so the hollow reads at 24 px), the rod
 //     cut square instead of running off the tile. Silhouette minus the hollow (evenodd), no stroke.
 //   - line: the squiggle, two sine periods from x 120 to 392, amplitude 46, 44-unit stroke (GLYPHS.line).
+//   - route (0.5.0): the two stops and the S path (ROUTE), the path as an SVG cubic with the 44-unit stroke, the stops
+//     filled with the family's 2-unit stroke on top, so their radius is pulled in by one unit.
 // Each glyph is centred on (12, 12) by its bounds and fits about 3..21, like the rest of the set.
 //
 // `node tools/appicons/nav-glyphs.mjs` prints the markup; src/icons.ts holds it as brand-<app> (tested equal).
 import { pathToFileURL } from 'node:url'
-import { PIPE_VARIANTS } from './design.mjs'
+import { PIPE_VARIANTS, ROUTE } from './design.mjs'
 
 const f = (n) => String(+n.toFixed(2))
 const poly = (pts) => pts.map(([x, y], i) => (i ? 'L' : 'M') + f(x) + ' ' + f(y)).join('')
@@ -63,8 +65,16 @@ function line(s = 0.06) {
   return `<path d="${poly(pts)}" stroke-width="${f(44 * s)}"/>`
 }
 
+function route(s = 0.054) {
+  const { from, to, r, path } = ROUTE
+  const c = [(from[0] - r + to[0] + r) / 2, (to[1] - r + from[1] + r) / 2]
+  const T = ([x, y]) => f(12 + (x - c[0]) * s) + ' ' + f(12 + (y - c[1]) * s)
+  const dot = ([x, y]) => `<circle cx="${f(12 + (x - c[0]) * s)}" cy="${f(12 + (y - c[1]) * s)}" r="${f(r * s - 1)}" fill="currentColor"/>`
+  return `<path d="M${T(path[0])}C${T(path[1])} ${T(path[2])} ${T(path[3])}" stroke-width="${f(44 * s)}"/>${dot(from)}${dot(to)}`
+}
+
 export function navGlyphs() {
-  return { 'brand-terminal': terminal(), 'brand-tube': tube(), 'brand-line': line() }
+  return { 'brand-terminal': terminal(), 'brand-tube': tube(), 'brand-line': line(), 'brand-route': route() }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

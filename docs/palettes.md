@@ -69,3 +69,14 @@ signal.
 | 4 | Onyx | `#171614` | `--on-paper`; the neutrals are warm near-blacks around it: since 0.4.1 bg `#201f1c` (was `#0f0f0d`; the old unselected chip colour), surface-1 `#2b2a26`, surface-2 `#363531`, surface-3 `#42403b` |
 
 Danger and success keep the `tokens.css` defaults (`#ef6f62` 6.51:1, `#6cc68a`).
+
+## Route: Orchid and Plum on Raisin (0.5.0)
+
+| # | Name | Hex | Role |
+|---|------|-----|------|
+| 1 | Plum | `#5e2a55` | identity, the nav (`--nav-surface`, exact; 1.52:1 against bg) and the app icon tile; `--warm` (tints only). On it: Lavender Blush text 9.33:1, labels `#d8c4d3` 6.58:1, muted icons `#c8b1c3` 5.43:1, online dot (success) 5.20:1 |
+| 2 | Orchid | `#c98bc0` | the accent, exact (actions, focus ring `#ddaad6` 8.47:1, `--progress-fill`): 6.23:1 on bg, 3.99:1 on surface-3; `--on-accent` `#1f0f1c` 6.94:1 (9.44:1 on the focus fill). Hue 308, 57 degrees from the danger red |
+| 3 | Lavender Blush | `#f6ebf2` | `--paper` and `--secondary` (title pills, selected chips, `.btn-secondary`, count badges; 14.20:1 on bg); nav text, current item, focus and badges; text tone `--text` `#f1e9ee` (13.84:1), text-2 `#cdc1c9` (9.47:1), muted `#a5989f` (5.96:1, 4.53:1 on surface-2) |
+| 4 | Raisin | `#1f191d` | `--on-paper` / `--on-secondary` (14.88:1); the neutrals are warm near-blacks tinted toward Plum in the 0.4.1 lightness steps: bg `#241d22`, surface-1 `#2f272d`, surface-2 `#3a3138`, surface-3 `#463c44` |
+
+Danger and success keep the `tokens.css` defaults (danger 5.59:1 on bg).

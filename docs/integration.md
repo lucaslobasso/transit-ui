@@ -761,3 +761,128 @@ dragging only (no caption buttons, so no Snap Layouts). Instead:
   the shadow and border).
 - The host's own pages (connecting, the retry page) carry `WindowChrome.PageCaption(...)`: a draggable top bar with
   the same three buttons and messages, so a window with no server is still movable and closable.
+
+## 12. PIN gate (0.5.0)
+
+One sign-in for every transit app on a server: users with a 4-8 digit PIN in one shared `users.json`, a session
+cookie per app origin, and a device key for the TV and Windows hosts. Off until the server has `TRANSIT_SECRET`, and
+not required while there is no user, so an app adopting it keeps working unchanged until it is configured.
+
+### Server (`server/TransitAuth.cs`, set `server`)
+
+`"use": [..., "server"]` vendors it to `server/<App>.Server/Transit/TransitAuth.cs` (sync.mjs expands `{App}` in set
+targets: the app key capitalised, or the app's `name`). One file, namespace `Transit`, Native AOT safe (its own
+`TransitAuthJson` context; handlers are `RequestDelegate`s, so no request delegate generator or app JSON options are
+involved). The Dockerfile's web stage must also copy it, because `transit:verify` checks it:
+`COPY server/<App>.Server/Transit/ /src/server/<App>.Server/Transit/`.
+
+```csharp
+using Transit;
+if (TransitAuth.RunCli(args)) return;               // first: the CLI below
+var builder = WebApplication.CreateSlimBuilder(args);
+builder.Services.AddTransitAuth(o => o.AppName = "Line");
+var app = builder.Build();
+app.UseCors(p => p.AllowAnyOrigin().AllowAnyMethod().WithTransitHeaders("X-Line-Profile")); // + the app's own headers
+app.UseTransitAuth();                               // after UseCors, before static files and endpoints
+app.MapTransitAuth();
+// in a handler: TransitAuth.CurrentUser(ctx) -> "kai" | "device" | null; TransitAuth.JellyfinUser(ctx) (Terminal)
+```
+
+| Env | Meaning |
+|---|---|
+| `TRANSIT_SECRET` | HMAC key of the cookie and the media tokens. Unset: the gate is off (a warning at start), every request passes. The same value in every app, so a user stays the same everywhere (cookies are still per origin). |
+| `TRANSIT_DEVICE_KEY` | The key the TV (`.wgt`) and Windows hosts send as `X-Transit-Device`. Unset: no devices. |
+| `TRANSIT_USERS` | Default `/transit/users.json`: mount one volume into every app container (read-write). |
+
+`TransitAuthOptions` (all optional): `AppName`, `ProtectPrefix` (`/api`: only it is gated; the SPA's static files stay
+open and the SPA draws the gate), `OpenPaths` (`/healthz`, `/tv`, `/api/log`, `/api/auth/state`, `/api/auth/users`,
+`/api/auth/login`; segment prefixes), `CookieName` (`transit_session`), `Secret`, `DeviceKey`, `UsersPath`,
+`SessionMaxAge` (400 days), `MaxFailures` (5), `LockoutTime` (60 s), `Iterations` (210 000), `MediaTokenLifetime` (12 h),
+`Clock`.
+
+API (the same in every app):
+
+| Call | Open | Answer |
+|---|---|---|
+| `GET /api/auth/state` | yes | `{ required, signedIn, name?, device }` |
+| `GET /api/auth/users` | yes | `[{ name }]` (the tiles) |
+| `POST /api/auth/login {name, pin}` | yes | 204 + cookie; 401 wrong; 423 `{ retryAfter }` after 5 wrong PINs per (name, IP); 503 gate off |
+| `POST /api/auth/logout` | no | 204, cookie cleared |
+| `GET /api/auth/token` | no | `{ token, expires }` (unix s, 12 h): a media token for the caller (cookie or device header) |
+| `GET/POST /api/auth/admin/users`, `PUT/DELETE /api/auth/admin/users/{name}` | no | body `{ name?, pin?, jellyfinUser? }`. Any signed-in user; anyone while there is no user (the first one); devices get 403 |
+
+- users.json: `{ "users": [ { name, pinHash, salt, iterations, jellyfinUser?, version } ] }`, PBKDF2-SHA256, 16-byte
+  salt, constant-time compares. Written atomically (temp file + replace) under a process lock and `users.json.lock`;
+  re-read when its mtime or size changes, so a user added in one app shows in the others. An unreadable file keeps
+  the last good copy, or with none fails closed (nobody signs in until it is fixed).
+- Cookie `transit_session`: `base64url(name|version|issued).HMAC("session:" ...)`, HttpOnly, SameSite=Lax, Path=/,
+  Max-Age 400 days, not Secure (LAN http). A PIN change or rename changes the user's `version`, which ends their
+  sessions and media tokens; editing yourself returns a fresh cookie.
+- Media token: `base64url(name|version|expiry).HMAC("media:" ...)` (a device token is signed with the device key in
+  its label, so a new key ends them). Accepted as `?tt=` only on GET/HEAD under `/api`, never under `/api/auth`.
+- CORS: `WithTransitHeaders(...)` allows `X-Transit-Device`, `Content-Type`, `Range` plus the app's own headers (Line's
+  `AllowAnyHeader()` already does). Preflights pass without auth; a 401 still carries the CORS headers.
+- CLI (no secret needed): `printf '1234\n' | docker exec -i <app> /app/<server> --transit-set-pin kai
+  [--jellyfin-user kaiman]` (creates or updates; the PIN is read from stdin), `--transit-delete-user <name>`,
+  `--transit-list-users`. Bootstrap the first user this way or from Settings > Users while there is none.
+- Tests: `npm run test:server` (`dotnet test server/tests`) builds the file with the Web SDK's usings, warnings as
+  errors and the trim / AOT analyzers.
+
+### Client (`src/auth/`)
+
+```tsx
+import { AuthGate } from './ui/transit/src/auth/gate'
+import { deviceKey } from './ui/transit/src/shell/shell'
+import './ui/transit/src/auth/auth.css'
+<AuthGate base={serverUrl} deviceKey={deviceKey()} appName="Route" glyph="brand-route"><App /></AuthGate>
+```
+
+- `useAuthGate(base, { deviceKey })` -> `{ view: 'loading' | 'open' | 'gate', state, client, recheck }`: the app shows
+  when the gate is not required, the user is signed in or the request is a device; a failed state request opens the
+  app (its own offline / connect screen). `notifyUnauthorized()` (call it from the API layer on any 401) re-checks.
+- `PinGate` (full screen; `client`, `onSignedIn`, `appName`, `glyph`): user tiles, then the keypad. Touch (8 x 6.4rem
+  keys), keyboard digits / Backspace / Enter / Escape, TV remote digits, arrows (nearest key) and Back; one user is
+  picked at once, the last one is remembered (`transit.lastUser`); 8 digits send at once, shorter on OK; a wrong PIN
+  shakes the dots; 423 shows a countdown. Its keydown listener (window, capture) keeps handled keys from the app.
+- `createAuthUi(deps)` -> `{ AccountPanel, UsersPanel }` for Settings (deps as `createUpdateUi`; the same object
+  works): `<AccountPanel client />` (who, Sign out; a device shows "This device"), `<UsersPanel client jellyfin? />`
+  (add with name + PIN twice + optional Jellyfin user, change PIN, delete with a confirm; 403 on a device and 503 with
+  the gate off show a note). Markup: the Settings classes of section 9 plus `.dialog`, `.field`.
+- `auth.ts`: `createAuthClient(base, deviceKey?)` (`state`, `users`, `login`, `logout`, `adminUsers`, `addUser`,
+  `updateUser`, `deleteUser`; throws `AuthError { status, retryAfter }`), `authHeaders(key)` and
+  `authCredentials(key)` for the app's own fetches, `fetchMediaToken`, `keepMediaToken(base, key, onToken)` (renews at
+  75% of the lifetime), `withMediaToken(url, token)`.
+- The app's API layer: every request gets `headers: authHeaders(deviceKey())` and
+  `credentials: authCredentials(deviceKey())` (`include` on the web; `omit` with a device key: the TV runs from
+  file:// and the servers answer CORS with `*`, which a credentialed request may not use), and calls
+  `notifyUnauthorized()` on a 401.
+- **Media on the TV**: `<img>`, `<video>`, `<audio>` and CSS backgrounds send no header, and file:// keeps no cookie.
+  Installed TV clients run `keepMediaToken(serverUrl, deviceKey(), setToken)` and pass every media URL of their server
+  through `withMediaToken(url, token)`. On the web nothing changes (same-origin cookie).
+
+### TV: the device key (SHELL_VERSION 2)
+
+The key must not be in the public `/tv/` bundle, so it lives only in the packaged app: `assembleShell()` writes
+`transit-device.js` (`window.__TRANSIT_DEVICE__ = "<key>"` from `TRANSIT_DEVICE_KEY`, else `null`) into `appDir`, and
+`index.html`'s `<!--BUNDLE-->` now also loads it before boot.js, so the bundled and the cached UI both see it.
+`wgt.mjs` writes `TRANSIT_DEVICE_KEY` from its own environment into the package when set and says so when the package
+has no key. Build: `TRANSIT_DEVICE_KEY=<key> npm run wgt` (the same key as the servers). Do not commit `dist-tizen`.
+`deviceKey()` (shell.ts) reads it; null on the web and on an older install. `SHELL_VERSION` is 2 (index.html changed):
+**a one-time reinstall of each TV app** is needed for the key. Once an app's server has the gate on, raise its
+`SHELL_MIN` to 2 so an old install is told "A new TV app is needed" instead of failing on 401s.
+
+### Windows hosts
+
+The Windows apps are thin WebView2 hosts of the server page (same origin: the cookie works), but they should be
+trusted like the TV. In each host (not in transit-ui), read `deviceKey` from `<app>.json` and add the header to every
+request to the server origin:
+
+```csharp
+web.CoreWebView2.AddWebResourceRequestedFilter(serverOrigin + "/*", CoreWebView2WebResourceContext.All);
+web.CoreWebView2.WebResourceRequested += (_, e) =>
+{
+    if (!string.IsNullOrEmpty(config.DeviceKey)) e.Request.Headers.SetHeader("X-Transit-Device", config.DeviceKey);
+};
+```
+
+This covers fetches and media alike, so the Windows app needs no media token.

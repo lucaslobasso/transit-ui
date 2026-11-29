@@ -10,6 +10,11 @@ test('redact hides query tokens and API keys', () => {
     'GET http://tv:8096/Videos/x/Subtitles/2/0/Stream.js?ApiKey=***&x=1')
   assert.equal(redact('/api/yt/stream/abc?token=secret'), '/api/yt/stream/abc?token=***')
   assert.equal(redact('api_key=zzz'), 'api_key=***')
+  // PIN gate (0.5.0): the media token and the device key
+  assert.equal(redact('GET /api/media/1?w=2&tt=a2FpfDE.7t-Hac failed'), 'GET /api/media/1?w=2&tt=*** failed')
+  assert.equal(redact('/api/x?tt=abc#t=3'), '/api/x?tt=***#t=3')
+  assert.equal(redact('X-Transit-Device: hunter2'), 'X-Transit-Device: ***')
+  assert.equal(redact('butt=1'), 'butt=1')
 })
 test('redact hides any X-<Name>-Token header and MediaBrowser tokens', () => {
   assert.equal(redact('{"X-Terminal-Token":"sekrit"}'), '{"X-Terminal-Token":"***"}')

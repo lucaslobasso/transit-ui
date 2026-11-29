@@ -33,9 +33,9 @@ const ROLES = ['--bg', '--bg-rgb', '--surface-1', '--surface-1-rgb', '--surface-
   '--nav-focus', '--nav-badge', '--on-nav-badge', '--nav-online'];
 
 /** Palette colour each app's nav is painted in (exact), and the job of each palette colour. */
-const NAV_COLOUR = { terminal: '#477998', tube: '#691e0d', line: '#2c6e49' };
+const NAV_COLOUR = { terminal: '#477998', tube: '#691e0d', line: '#2c6e49', route: '#5e2a55' };
 
-for (const app of ['terminal', 'tube', 'line']) {
+for (const app of ['terminal', 'tube', 'line', 'route']) {
   test(`${app} theme: every role set, -rgb twins match, WCAG contrast`, () => {
     const t = { ...rootVars('src/tokens.css'), ...rootVars(`src/accents/${app}.css`) };
     const own = rootVars(`src/accents/${app}.css`);
@@ -93,7 +93,7 @@ for (const app of ['terminal', 'tube', 'line']) {
 }
 
 test('palette roles: every palette colour has a visible job', () => {
-  for (const app of ['terminal', 'tube', 'line']) {
+  for (const app of ['terminal', 'tube', 'line', 'route']) {
     const own = rootVars(`src/accents/${app}.css`);
     const t = { ...rootVars('src/tokens.css'), ...own };
     const used = new Set(Object.entries(own).filter(([k]) => !k.startsWith('--palette-')).map(([, x]) => x.toLowerCase()));
@@ -104,8 +104,9 @@ test('palette roles: every palette colour has a visible job', () => {
   assert.equal(rootVars('src/accents/tube.css')['--progress-fill'], 'var(--secondary)');
 });
 
-test('tube: accent and danger are clearly different hues', () => {
-  const t = { ...rootVars('src/tokens.css'), ...rootVars('src/accents/tube.css') };
+// Tube (a red accent) and Route (a mauve one, 0.5.0) keep their accent far from the danger red.
+for (const app of ['tube', 'route']) test(`${app}: accent and danger are clearly different hues`, () => {
+  const t = { ...rootVars('src/tokens.css'), ...rootVars(`src/accents/${app}.css`) };
   const hue = (hex) => {
     const [r, g, b] = rgb(hex).map((v) => v / 255);
     const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -142,7 +143,7 @@ test('quiet surfaces: legacy glass tokens are solid aliases, no ambient wash', (
   assert.equal(t['--glass-sheen'], 'none');
   assert.equal(t['--glass-shadow'], 'var(--shadow-2)');
   for (const k of ['--glass-highlight', '--glass-glow']) assert.equal(t[k], 'transparent', k);
-  for (const app of ['terminal', 'tube', 'line']) {
+  for (const app of ['terminal', 'tube', 'line', 'route']) {
     const own = rootVars(`src/accents/${app}.css`);
     for (const k of ['--bg-ambient', '--nav-tint']) assert.equal(own[k], 'none', `${app} ${k}`);
     assert.ok(!Object.keys(own).some((k) => k.startsWith('--glass-') && k !== '--glass-strong'), `${app} overrides no glass alias`);

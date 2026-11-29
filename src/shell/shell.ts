@@ -99,6 +99,18 @@ export function shellInfo(): ShellInfo | null {
   return findShell(window, a && typeof a.id === 'string' ? a.id : null)
 }
 
+/**
+ * The device key of the TV app (PIN gate): written into the packaged .wgt at build time as
+ * window.__TRANSIT_DEVICE__ (transit-device.js, loaded before boot.js; never in the /tv/ update
+ * bundle). Pass it to the API layer and createAuthClient(); null on the web and on TVs whose
+ * .wgt predates SHELL_VERSION 2 or was built without TRANSIT_DEVICE_KEY. `win` is for tests.
+ */
+export function deviceKey(win?: any): string | null {
+  const w = win !== undefined ? win : typeof window !== 'undefined' ? window : null
+  const k = w ? w.__TRANSIT_DEVICE__ : null
+  return typeof k === 'string' && k.length > 0 ? k : null
+}
+
 /** Tells the loader the UI is up, so a freshly installed version counts as good. */
 export function markReady(): void {
   const s = shellInfo()

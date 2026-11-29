@@ -1,6 +1,6 @@
 # transit-ui design
 
-The visual rules for Terminal (video), Tube (music) and Line (manga and books), and the neutral base Dial borrows.
+The visual rules for Terminal (video), Tube (music), Line (manga and books) and Route (files), and the neutral base Dial borrows.
 Since 0.4.0 the family is "quiet": solid surfaces, one palette per app, colour only where it means something.
 Read this before changing `src/*.css` or app CSS that sits on top of it.
 
@@ -31,9 +31,17 @@ Every palette colour has one clear, visible job (tested: each `--palette-n` is u
 | | Onyx `#171614` | text on paper; the neutrals are warm near-blacks around it (`--bg` `#201f1c` since 0.4.1) |
 | | Sea Green `#4c956c` | the accent, lightened `#3ea36a`: actions, focus, reading progress |
 | | Light Yellow `#fefee3` | text, paper pills, unread / count badges, nav text |
+| Route | Plum `#5e2a55` | the nav, exact; the app icon's colour; `--warm` (0.5.0) |
+| | Orchid `#c98bc0` | the accent, exact: actions, focus, progress (Raisin text on it) |
+| | Lavender Blush `#f6ebf2` | paper pills, selected chips and `.btn-secondary`, count badges, nav text |
+| | Raisin `#1f191d` | text on paper and on the secondary fill; the neutrals are warm near-blacks tinted toward Plum (`--bg` `#241d22`) |
 
 Tints are allowed only where contrast needs them (accents on dark, nav muted icons). Tube's danger is a rose
-`#f2679b`, 34 degrees off the accent; Line keeps the default danger and success.
+`#f2679b`, 34 degrees off the accent; Line and Route keep the default danger and success.
+
+The PIN gate (0.5.0, `src/auth/`) follows the same rules: a flat `--bg` page, the brand glyph on a `--nav-surface`
+tile, `--surface-1` user tiles and `.btn` keys; the accent only on the focused key and OK; a wrong PIN shakes the
+dots (transform only, off with reduced motion).
 
 Contrast floors (tested in `test/theme-contrast.test.mjs`): text and muted text 4.5:1 on `--bg`, accent 4.5:1 on
 `--bg` and 3:1 on `--surface-3`, focus 3:1, on-accent / on-secondary / on-paper 4.5:1, progress 3:1 on `--bg`; on the
@@ -84,7 +92,7 @@ neutral nav for anything without an accent file (Dial).
 
 ## Sizes
 
-One spacing and sizing scale for the three apps, in `src/tokens.css`. The unit is 0.4rem (4px at a 10px rem; the
+One spacing and sizing scale for the apps, in `src/tokens.css`. The unit is 0.4rem (4px at a 10px rem; the
 root rem is about 11.2px on phones, 12px at 1440px and 16px on the TV, so everything scales with it). Spaces and
 sizes are multiples of the unit; half-steps of 0.2rem (`--s0`) are only for nudges, hairlines and rings.
 
@@ -108,7 +116,7 @@ Alignment rules:
   in it, so the brand glyph, every icon, the current bar and the clock share the rail's centre axis (3.6rem).
 - The brand row's centre line (1.2rem padding + 2.6rem) is the page title line: titles are `--fs-xl`, weight 600,
   one `--title-lh` line from `--page-top`, so they centre on it; header actions sit on the same line.
-- Section titles are `--fs-lg`, weight 600, in all three apps; the lead row's title sits on a `--pill-h` paper pill.
+- Section titles are `--fs-lg`, weight 600, in every app; the lead row's title sits on a `--pill-h` paper pill.
 - Text in pills (buttons, chips, the title pill) is centred on Fira Code's caps, not its line box (0.124em of top
   padding in flex pills; measured within 0.4px).
 - Count badges on nav icons are 1.6rem pills on the icon's top-right corner.

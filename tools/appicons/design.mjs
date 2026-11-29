@@ -71,6 +71,7 @@ export const APPS = {
   terminal: { name: 'Terminal', identity: rgb('#477998'), nav: rgb('#477998') },
   tube: { name: 'Tube', identity: rgb('#6f1a07'), nav: rgb('#691e0d') },
   line: { name: 'Line', identity: rgb('#4c956c'), nav: rgb('#2c6e49') },
+  route: { name: 'Route', identity: rgb('#5e2a55'), nav: rgb('#5e2a55') },
 }
 
 // 0.4.4: the tile is the app's nav colour (`nav`, = src/accents/<app>.css --nav-surface), so icon and rail match.
@@ -95,6 +96,33 @@ const GLYPHS = {
     light: [],
     nudge: [0, 0],
   }),
+  // A route (0.5.0): two stops joined by an S-shaped path, start bottom-left, end top-right.
+  route: () => ({
+    accent: [ROUTE.from, ROUTE.to].map(([cx, cy]) => ({ t: 'circle', cx, cy, r: ROUTE.r })),
+    light: [{ t: 'stroke', pts: cubic(...ROUTE.path), w: STROKE }],
+    nudge: [0, 0],
+  }),
+}
+
+/** Route's geometry in the 512 grid (nav-glyphs.mjs draws the brand glyph from it). */
+export const ROUTE = {
+  from: [132, 334],
+  to: [380, 178],
+  r: 42,
+  /** The S path: a cubic from the start stop to the end stop, leaving and arriving horizontally. */
+  path: [[132, 334], [300, 334], [212, 178], [380, 178]],
+}
+
+/** Polyline of a cubic Bezier p0 -> p3 with control points p1, p2. */
+export function cubic(p0, p1, p2, p3, n = 64) {
+  const pts = []
+  for (let i = 0; i <= n; i++) {
+    const t = i / n
+    const u = 1 - t
+    const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
+    pts.push([a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]])
+  }
+  return pts
 }
 
 // ---------- Tube: a pipe overflowing the tile ----------
