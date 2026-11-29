@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.3 (2026-11-29)
+
+- **Terminal swaps its two colours**: the nav is Cerulean `#477998` exactly, the app icon's colour (Tube and
+  Line already match theirs); the accent is Brown Red `#a3333d` exactly as a fill, with light text on it.
+  `--danger` moves to an orange `#f29a3e` so errors stay distinct from the accent.
+- **New tokens** (defaults keep Tube and Line unchanged): `--accent-text` (default `var(--accent)`): the accent as
+  text, icons and thin lines (`.chip-accent`, the current list title, the spinner); Terminal sets `#d26e77`
+  because Brown Red text is too dark on the page. `--accent-focus` / `--on-accent-focus` (default `var(--focus)` /
+  `var(--on-accent)`): a primary button's hover and focus fill; Terminal sets `#be3c47` with white.
+- Contrast test: the accent as a fill needs 2:1 against bg (its own text 4.5:1); `--accent-text` takes the old
+  4.5:1 and surface-3 checks; primary hover/focus text 4.5:1.
+
 ## 0.4.2 (2026-11-29)
 
 - **Tube** gets the 0.4.1 background treatment: `--bg` is the old unselected chip colour `#261e17` (was `#14100c`),
