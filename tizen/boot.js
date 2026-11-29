@@ -21,13 +21,15 @@
 //
 // Bump SHELL_VERSION when this file changes in a way the UI can see (the ShellInfo API in
 // src/shell/shell.ts), or for an app's index.html/config.xml change; see docs/integration.md.
+// 2 (transit-ui 0.5.0): index.html loads transit-device.js (window.__TRANSIT_DEVICE__, the PIN
+// gate's device key) before this file; the loader API is unchanged.
 (function (root, factory) {
   var core = factory()
   // Tests load this CommonJS-style without a document; the TV runs it as a page script.
   if (typeof document === 'undefined' && typeof module === 'object' && module) module.exports = core
   else core.start(root)
 })(this, function () {
-  var SHELL_VERSION = 1
+  var SHELL_VERSION = 2
   var STORE = 'ui'
   // Set by start() from window.__transitApp; the defaults only apply to a page built without it.
   var app = { id: 'transit', dbName: 'transit-ui', stateKey: 'transit.shell' }
