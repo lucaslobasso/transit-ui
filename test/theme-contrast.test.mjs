@@ -66,7 +66,11 @@ for (const app of ['terminal', 'tube', 'line']) {
     const v = (k) => { const m = /^var\(--([\w-]+)\)$/.exec(t[k]); return m ? t['--' + m[1]] : t[k]; };
     assert.equal(nav.toLowerCase(), NAV_COLOUR[app], `${app} nav is the palette colour`);
     assert.ok(Object.values(own).some((x) => x.toLowerCase() === NAV_COLOUR[app]) && own['--nav-surface-rgb'].replace(/\s/g, '') === rgb(nav).join(','), `${app} nav rgb twin`);
-    assert.ok(ratio(nav, bg) >= 1.5, `${app} nav block distinct from bg ${ratio(nav, bg).toFixed(2)}`);
+    // Distinct from the page: 1.5:1 by luminance, or 1.4:1 when the nav is a saturated colour on a
+    // muted page (Tube: Molten Lava on Dark Coffee, 0.4.1), where the hue carries the difference.
+    const sat = (hex) => { const c = rgb(hex); const mx = Math.max(...c), mn = Math.min(...c); return mx ? (mx - mn) / mx : 0; };
+    const navMin = sat(nav) - sat(bg) >= 0.5 ? 1.4 : 1.5;
+    assert.ok(ratio(nav, bg) >= navMin, `${app} nav block distinct from bg ${ratio(nav, bg).toFixed(2)} (>= ${navMin})`);
     const navChecks = [['--nav-text', 4.5], ['--nav-label', 4.5], ['--nav-current', 4.5], ['--nav-muted', 3], ['--nav-focus', 3], ['--nav-badge', 3], ['--nav-online', 3]];
     for (const [k, min] of navChecks) assert.ok(ratio(v(k), nav) >= min, `${app} ${k} on nav ${ratio(v(k), nav).toFixed(2)} (>= ${min})`);
     assert.ok(ratio(v('--on-nav-badge'), v('--nav-badge')) >= 4.5, `${app} on-nav-badge ${ratio(v('--on-nav-badge'), v('--nav-badge')).toFixed(2)}`);

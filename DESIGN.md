@@ -24,7 +24,7 @@ Every palette colour has one clear, visible job (tested: each `--palette-n` is u
 | | Cerulean `#477998` | the accent, lightened `#4182ab`: primary buttons, focus ring, actions |
 | | Tea Green `#c4d6b0` | secondary: progress, watched / in library, selected chips, `.btn-secondary`, title pills (tint `#e2ecd7`), count badges |
 | Tube | Molten Lava `#6f1a07` | the nav, exact; its hue lightened `#df6449` is the accent (actions, focus) |
-| | Dark Coffee `#2b2118` | the content background and surfaces (`--bg` `#14100c`) |
+| | Dark Coffee `#2b2118` | the neutrals are tinted toward it (`--bg` `#261e17` since 0.4.1); `--on-secondary` |
 | | Ivory Mist `#f7f3e3` | text, paper pills (the playing row, titles), nav text and badges |
 | | Platinum `#ecf0f1` | secondary: progress (`--progress-fill`), selected chips, secondary buttons, count badges |
 | Line | Turf Green `#2c6e49` | the nav, exact; also the secondary fill (selected chips, `.btn-secondary`; lightened at its hue to `#307850` in 0.4.1 to stand off the bg), tying them to the rail |
