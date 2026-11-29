@@ -10,7 +10,12 @@ Lighter backgrounds for Terminal and Line: the page is now the colour the unsele
 - **Line**: `--bg` `#201f1c` (was `#0f0f0d`); surfaces `#2b2a26`, `#363531`, `#42403b`. Muted `#a09f8f` (4.59:1 on
   surface-2); the secondary fill (selected chips) is Turf Green lightened at its hue to `#307850` (3.08:1 on bg,
   Light Yellow on it 5.22:1). The nav stays Turf Green exact.
-- Tube is unchanged. Apps also update their own hard-coded start-up colours (theme-color, manifest, Windows host).
+- Apps also update their own hard-coded start-up colours (theme-color, manifest, Windows host).
+- **Title pill** (`.title-paper`: "Continue watching", "Quick picks", "Continue reading"): its own `--fs-md` text
+  instead of the row title's size, which overflowed the pill in Terminal and Line. Terminal `--paper` is Tea Green
+  exact `#c4d6b0` (was the tint `#e2ecd7`, which read as a second green next to the selected chips).
+- **Nav footer**: the status dot sits above the clock (was beside it), and "Server online" is centred on the pair
+  (`.nav-status` 4.8rem tall), so the text no longer crowds the time.
 
 ## 0.4.0 (2026-11-28)
 
