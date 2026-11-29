@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates the transit app-icon family into appicons/<app>/ (node only, zero npm deps).
-// Usage: node tools/make-appicons.mjs [terminal|tube|line|all]   (default: all)
+// Usage: node tools/make-appicons.mjs [terminal|tube|line|route|all]   (default: all)
 //
 // Per app: favicon.svg, mark.svg, icon-192.png, icon-512.png, maskable-512.png, apple-touch-icon.png,
 // <app>.ico (16/24/32/48/64/256), tray-16/20/24/32.png, tray.ico, tizen/icon.png (+ Seller Office artwork).

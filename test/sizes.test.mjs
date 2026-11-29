@@ -96,7 +96,7 @@ test('controls take their heights from the tokens', () => {
 
 test('the nav brand glyphs in icons.ts are the generator output', () => {
   const g = navGlyphs()
-  assert.deepEqual(Object.keys(g), ['brand-terminal', 'brand-tube', 'brand-line'])
+  assert.deepEqual(Object.keys(g), ['brand-terminal', 'brand-tube', 'brand-line', 'brand-route'])
   for (const [k, v] of Object.entries(g)) assert.equal(ICONS[k], v, k + ' matches tools/appicons/nav-glyphs.mjs')
 })
 
