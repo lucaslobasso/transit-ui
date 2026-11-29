@@ -1,5 +1,5 @@
 // <WindowControls>: the caption of the frameless Windows app (0.3.3). Minimize, maximize /
-// restore and close in a glass pill at the top right, plus the drag region the host turns into
+// restore and close in a solid pill at the top right, plus the drag region the host turns into
 // the window's title bar (Aero Snap, double-click maximize, Snap Layouts on the max button).
 // Protocol and the pure rect logic: window-chrome.ts. Host side: each app's
 // windows/<App>.Windows/WindowChrome.cs.

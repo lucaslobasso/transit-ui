@@ -73,10 +73,10 @@ export function palette(app) {
 
 // `identity` is the first colour of the app's Coolors palette (docs/palettes.md); src/accents/<app>.css derives the UI accent from it.
 // `tile` (optional) is the colour the icon tile is tinted to when the identity is too dark to read as the app's colour:
-// Tube's Molten Lava is near-black, so its tile uses the UI accent (ember, src/accents/tube.css --accent).
+// Tube's Molten Lava is near-black, so its tile uses the UI accent (src/accents/tube.css --accent, #df6449 since 0.4.0).
 export const APPS = {
   terminal: { name: 'Terminal', identity: rgb('#477998') },
-  tube: { name: 'Tube', identity: rgb('#6f1a07'), tile: rgb('#ef6a2a') },
+  tube: { name: 'Tube', identity: rgb('#6f1a07'), tile: rgb('#df6449') },
   line: { name: 'Line', identity: rgb('#4c956c') },
 }
 

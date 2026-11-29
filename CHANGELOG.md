@@ -1,5 +1,71 @@
 # Changelog
 
+## 0.4.0 (2026-11-28)
+
+"Quiet": the acrylic glass look is gone. Solid surfaces with a 1px hairline, each app's palette and tints only,
+the accent kept for the primary action, the current selection, focus and progress. Layout, nav structure, Fira Code
+and behaviour are unchanged. Rules in the new `DESIGN.md`. Apps re-sync and drop the `glass.web.css` import.
+
+- **Deleted `src/glass.web.css`** (the web-only backdrop blur). Re-syncing removes the vendored copy (stale files
+  in `transit.json` are deleted); apps remove `if (!__TIZEN__) void import('./ui/transit/src/glass.web.css')` from
+  `client/src/main.tsx`. No file in `src/` uses `backdrop-filter` or `blur(` (tested).
+- **Tokens**: the glass set becomes solid legacy aliases: `--glass-fill` = `--surface-2`, `--glass-fill-strong` =
+  `--surface-3`, `--glass-fill-bar` = `--surface-1`, `--glass-edge` = `--line`, `--glass-shadow` = `--shadow-2`,
+  `--glass-sheen: none`, `--glass-highlight` / `--glass-glow: transparent`. `--glass-blur` and `--glass-saturate`
+  are removed. `--glass` / `--glass-strong` stay as low-alpha hover tints. `--bg-ambient` and `--nav-tint` are
+  `none` in every theme (kept so references stay valid). New `--nav-current`: the current nav item's colour.
+- **Tube accent** back on the palette: Molten Lava's hue 11 lightened, `#df6449` (was the ember `#ef6a2a`),
+  `--focus` `#f0937a`; 5.46:1 on bg, on-accent 5.56:1, 34 degrees from the rose `--danger`. The Tube app icon
+  tile follows it (`tile` `#df6449` in tools/appicons/design.mjs; `appicons/tube/**` regenerated).
+- **Nav on colour, palette roles.** The rail, drawer and phone bar are a solid block of a palette colour, exact:
+  Terminal Brown Red `#a3333d`, Tube Molten Lava `#6f1a07`, Line Turf Green `#2c6e49`; light icons and labels on it.
+  Every palette colour now has one visible job (table in `DESIGN.md`). New tokens: `--nav-text` (+ `-rgb`),
+  `--nav-label`, `--nav-muted`, `--nav-focus`, `--nav-badge` / `--on-nav-badge`, `--nav-online`; `--nav-current` is
+  the light colour (Terminal `#ede8e3`, Tube `#f7f3e3`, Line `#fefee3`), not the accent; `--nav-edge` is transparent
+  in the three apps. Defaults keep a dark neutral nav (Dial). Tube `--progress-fill` is Platinum (`--secondary`);
+  Line's is the Sea Green accent (no Turf gradient).
+- **base.css**: `.glass` (surface-2, hairline, `--shadow-2`), `.glass-bar` (surface-1, top hairline; `-top`: bottom),
+  `.glass-pill` (surface-3, hairline); `.glass-glow` is a no-op, `.bg-ambient` is flat `--bg`. `.btn` is flat
+  surface-2 with a hairline (hover surface-3); `.btn-primary` solid accent, no gradient or glow; `.btn-danger` a
+  danger tint with a danger hairline. Chips surface-2, badges surface-3. Cards lose the edge and sheen layers
+  (`.card-box:before/:after`); focus is the ring plus the scale. `.sheet`, `.dialog`, `.toast-body`: surface-1,
+  hairline, `--shadow-2`; `.sheet-backdrop` flat `rgba(--bg, 0.7)`; `.dialog-danger` a danger edge and top border
+  instead of the radial glow; `.toast-success` a success hairline. `.title-paper` has no shadow. Title, badge and
+  brand weights 700 -> 600. Mouse-mode focus of buttons and chips matches their new hover.
+- **nav.css**: the current item is the gliding edge bar only (`.nav-pill:before`, no glow) plus `--nav-current` on
+  its icon and label (weight 600; other labels 500 in `--nav-label`); `.nav-pill-tile` / `.nav-pill-row` are hidden
+  (Nav.tsx still renders them). Icons `--nav-muted`; hover / focus fills from `--nav-text-rgb`; the focus ring inside
+  the nav is `--nv-ring` (`--nav-surface` gap, `--nav-focus` ring; flat in keys mode like `--ring`); count badges
+  `--nav-badge`; the letter mark a paper tile; the offline dot a hollow ring. Phone bar: the same coloured surface, a
+  short `--nav-current` bar on the current slot's top edge, no hairline or heavy shadow. Status dots without glow, softer open-drawer shadow, flat
+  scrim, solid `.win-controls`.
+- **Sizes** (one scale for the three apps, `DESIGN.md` "Sizes"). New tokens: `--s0` (0.2rem half-step),
+  `--icon-sm` / `--icon-md`, `--hit-min` (4rem, >= 44px on phones), `--ctl-h` 3.6rem / `--ctl-h-sm` 2.8rem /
+  `--ctl-h-lg` 4rem (below 900px, not the TV, `--ctl-h` and `--ctl-h-sm` rise to `--hit-min`), `--pill-h`,
+  `--title-lh` 2.4rem and `--page-top` 2.6rem (the title row centres on the rail brand line), `--nav-tile`,
+  `--nav-gap`, `--tab-h`; `--tabbar-h` 6.6 -> 6.4rem, `--pad` 2.5 / 1.5 -> 2.4 / 1.6rem on narrow screens.
+  base.css: `.btn` 3.4 -> `--ctl-h`, `.btn-icon` square, `.btn-sm` / `.chip` 2.8 / 2.6 -> `--ctl-h-sm` with 1.2rem
+  padding, `.field` 3.8 -> 4rem, `.list-item` min `--hit-min` with 0.8rem padding, `.title-paper` a fixed
+  `--pill-h` pill; button and chip text is caps-centred (0.124em top padding; was ~1px high).
+- **Nav geometry**: the brand is a rail row (a `--nav-tile` with the glyph in the `--icon-md` box), rows 0.8rem apart
+  (was 0.6), nav top padding 2 -> 1.2rem so the brand centre stays at 3.8rem; icon boxes and the current bar from
+  `--nv-icon` / `--nv-pad`; nav badges 1.6rem (was 1.7) at the icon's corner, the badge dot 0.8rem; status dot 0.8rem.
+  Phone bar: icons 2.2 -> 2.4rem (same as the rail), slots `--tab-h` with a 0.4rem inset and a concentric 2rem
+  radius, the bar 0.8rem from the bottom and sides, the current bar 0.4rem tall on the bar's top edge.
+- **Brand glyph only**: `Nav` takes `brand.glyph` (an icon name) and draws it in `--nav-text` like the nav icons; new
+  icons `brand-terminal` (play + cursor), `brand-tube` (the pipe), `brand-line` (the wave), generated by
+  `tools/appicons/nav-glyphs.mjs` from the app-icon geometry. `brand.markSvg` (the dark app-icon tile) still works
+  without a glyph but is legacy; the letter fallback is a plain letter. App icons are unchanged.
+- Apps: page titles one size (`--fs-xl`, 600, `--title-lh`) on the brand line; section titles `--fs-lg` 600
+  everywhere; Line's shelves bleed to the page edge like Tube's and Terminal's rows.
+- Tests: `test/sizes.test.mjs` (tokens on the grid, the title row on the brand line, touch floor, nav and controls
+  sized from tokens, the brand glyphs equal their generator, Nav draws the glyph).
+- Tests: the glass.web lint test is replaced by "no `backdrop-filter` / `blur(` and lint-clean for every src css";
+  the legacy aliases and `none` washes are pinned; the nav is the exact palette colour, nav text / label / current
+  >= 4.5:1, muted / focus / badge / online >= 3:1, on-nav-badge >= 4.5:1; every palette colour is used as a role.
+- Demos: specimen's glass section is now a surfaces section on a flat stage; both demos drop glass.web.css.
+- Docs: `DESIGN.md` (new), docs/integration.md section 10 rewritten, docs/palettes.md updated.
+
 ## 0.3.3 (2026-11-28)
 
 Frameless Windows app chrome, mouse hover vs keyboard focus, a solid nav, and the palettes put to

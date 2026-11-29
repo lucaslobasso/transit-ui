@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lintCss, isWebOnly } from '../tools/lint-css.mjs';
@@ -29,7 +29,11 @@ const ROLES = ['--bg', '--bg-rgb', '--surface-1', '--surface-1-rgb', '--surface-
   '--line', '--glass', '--glass-strong', '--text', '--text-rgb', '--text-2', '--muted', '--accent-identity', '--accent-identity-rgb',
   '--accent', '--accent-rgb', '--on-accent', '--focus', '--secondary', '--secondary-rgb', '--on-secondary',
   '--paper', '--paper-rgb', '--on-paper', '--on-paper-rgb', '--warm', '--warm-rgb', '--bg-ambient', '--nav-tint',
-  '--nav-surface', '--nav-surface-rgb'];
+  '--nav-surface', '--nav-surface-rgb', '--nav-text', '--nav-text-rgb', '--nav-label', '--nav-muted', '--nav-current',
+  '--nav-focus', '--nav-badge', '--on-nav-badge', '--nav-online'];
+
+/** Palette colour each app's nav is painted in (exact), and the job of each palette colour. */
+const NAV_COLOUR = { terminal: '#a3333d', tube: '#6f1a07', line: '#2c6e49' };
 
 for (const app of ['terminal', 'tube', 'line']) {
   test(`${app} theme: every role set, -rgb twins match, WCAG contrast`, () => {
@@ -56,20 +60,37 @@ for (const app of ['terminal', 'tube', 'line']) {
     const hexes = /^var\(--(\w[\w-]*)\)$/.test(fill) ? [t['--' + /^var\(--([\w-]+)\)$/.exec(fill)[1]]] : fill.match(/#[0-9a-f]{6}/gi);
     assert.ok(hexes && hexes.length, `${app} progress fill resolves to colours`);
     for (const h of hexes) assert.ok(ratio(h, bg) >= 3, `${app} progress ${h} on bg ${ratio(h, bg).toFixed(2)}`);
-    // 0.3.3 roles: the solid nav surface (a step off --bg) carries text, muted text and the
-    // secondary count badges; paper is also text (section titles, eyebrows); secondary fills buttons.
+    // 0.4.0 "nav on colour": the nav is a solid block of one exact palette colour, everything on
+    // it in that palette's light colour.
     const nav = t['--nav-surface'];
-    assert.ok(ratio(nav, bg) >= 1.05, `${app} nav surface distinct from bg ${ratio(nav, bg).toFixed(3)}`);
-    assert.ok(lum(nav) > lum(bg), `${app} nav surface lighter than bg`);
-    assert.ok(ratio(t['--text'], nav) >= 7, `${app} text on nav ${ratio(t['--text'], nav).toFixed(2)}`);
-    assert.ok(ratio(t['--muted'], nav) >= 4.5, `${app} muted on nav ${ratio(t['--muted'], nav).toFixed(2)}`);
-    assert.ok(ratio(t['--secondary'], nav) >= 2.5, `${app} secondary badge on nav ${ratio(t['--secondary'], nav).toFixed(2)}`);
+    const v = (k) => { const m = /^var\(--([\w-]+)\)$/.exec(t[k]); return m ? t['--' + m[1]] : t[k]; };
+    assert.equal(nav.toLowerCase(), NAV_COLOUR[app], `${app} nav is the palette colour`);
+    assert.ok(Object.values(own).some((x) => x.toLowerCase() === NAV_COLOUR[app]) && own['--nav-surface-rgb'].replace(/\s/g, '') === rgb(nav).join(','), `${app} nav rgb twin`);
+    assert.ok(ratio(nav, bg) >= 1.5, `${app} nav block distinct from bg ${ratio(nav, bg).toFixed(2)}`);
+    const navChecks = [['--nav-text', 4.5], ['--nav-label', 4.5], ['--nav-current', 4.5], ['--nav-muted', 3], ['--nav-focus', 3], ['--nav-badge', 3], ['--nav-online', 3]];
+    for (const [k, min] of navChecks) assert.ok(ratio(v(k), nav) >= min, `${app} ${k} on nav ${ratio(v(k), nav).toFixed(2)} (>= ${min})`);
+    assert.ok(ratio(v('--on-nav-badge'), v('--nav-badge')) >= 4.5, `${app} on-nav-badge ${ratio(v('--on-nav-badge'), v('--nav-badge')).toFixed(2)}`);
+    assert.equal(own['--nav-text-rgb'].replace(/\s/g, ''), rgb(v('--nav-text')).join(','), `${app} --nav-text-rgb`);
+    // The current item stands out from the inactive icons (not only by the edge bar).
+    assert.ok(lum(v('--nav-current')) > lum(v('--nav-muted')), `${app} current brighter than muted`);
     assert.ok(ratio(t['--paper'], bg) >= 4.5, `${app} paper as text on bg ${ratio(t['--paper'], bg).toFixed(2)}`);
     assert.ok(ratio(t['--on-paper'], t['--paper']) >= 7, `${app} on-paper (title pills) ${ratio(t['--on-paper'], t['--paper']).toFixed(2)}`);
     // --warm is a background hue only: it must stay dark enough that --text keeps 4.5:1 over it.
     assert.ok(ratio(t['--text'], t['--warm']) >= 4.5, `${app} text over warm ${ratio(t['--text'], t['--warm']).toFixed(2)}`);
   });
 }
+
+test('palette roles: every palette colour has a visible job', () => {
+  for (const app of ['terminal', 'tube', 'line']) {
+    const own = rootVars(`src/accents/${app}.css`);
+    const t = { ...rootVars('src/tokens.css'), ...own };
+    const used = new Set(Object.entries(own).filter(([k]) => !k.startsWith('--palette-')).map(([, x]) => x.toLowerCase()));
+    for (let i = 1; i <= 4; i++) assert.ok(used.has(own['--palette-' + i].toLowerCase()), `${app} palette-${i} ${own['--palette-' + i]} used as a role`);
+    assert.notEqual(t['--nav-current'], 'var(--accent)', `${app} nav-current is the light colour, not the accent`);
+  }
+  // Tube: Platinum is the progress colour.
+  assert.equal(rootVars('src/accents/tube.css')['--progress-fill'], 'var(--secondary)');
+});
 
 test('tube: accent and danger are clearly different hues', () => {
   const t = { ...rootVars('src/tokens.css'), ...rootVars('src/accents/tube.css') };
@@ -83,12 +104,36 @@ test('tube: accent and danger are clearly different hues', () => {
   assert.ok(Math.min(diff, 360 - diff) >= 30, `hue distance ${Math.min(diff, 360 - diff).toFixed(0)}`);
 });
 
-test('lint-css: backdrop-filter only in *.web.css, and glass.web.css is clean', () => {
-  assert.equal(isWebOnly('src/glass.web.css'), true);
-  assert.equal(isWebOnly('src/base.css'), false);
+// 0.4.0 "quiet": no blur anywhere in src (glass.web.css is gone), and every stylesheet lint-clean.
+const cssFiles = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? cssFiles(join(dir, e.name)) : e.name.endsWith('.css') ? [join(dir, e.name)] : []);
+
+test('src css: no backdrop-filter, no blur(), lint-css clean', () => {
+  const files = cssFiles('src');
+  assert.ok(files.length >= 8, `found ${files.length} stylesheets`);
+  assert.ok(!files.some((f) => /glass\.web\.css$/.test(f)), 'glass.web.css is deleted');
+  for (const f of files) {
+    const css = read(f);
+    assert.ok(!/backdrop-filter/.test(css), `${f}: backdrop-filter`);
+    assert.ok(!/blur\(/.test(css), `${f}: blur(`);
+    assert.deepEqual(lintCss(readFileSync(join(ROOT, f), 'utf8'), { webOnly: isWebOnly(f) }), [], f);
+  }
+  // The rule itself still holds for app CSS: backdrop-filter fails outside *.web.css.
   assert.equal(lintCss('a { backdrop-filter: blur(2px); }').length, 1);
-  assert.equal(lintCss('a { backdrop-filter: blur(2px); }', { webOnly: true }).length, 0);
-  assert.equal(lintCss('a { gap: 1px; }', { webOnly: true }).length, 1, 'other rules still apply');
-  assert.deepEqual(lintCss(readFileSync(join(ROOT, 'src/glass.web.css'), 'utf8'), { webOnly: true }), []);
-  for (const f of ['src/base.css', 'src/nav.css', 'src/tokens.css']) assert.ok(!/backdrop-filter/.test(read(f)), f);
+});
+
+test('quiet surfaces: legacy glass tokens are solid aliases, no ambient wash', () => {
+  const t = rootVars('src/tokens.css');
+  assert.equal(t['--glass-fill'], 'var(--surface-2)');
+  assert.equal(t['--glass-fill-strong'], 'var(--surface-3)');
+  assert.equal(t['--glass-fill-bar'], 'var(--surface-1)');
+  assert.equal(t['--glass-sheen'], 'none');
+  assert.equal(t['--glass-shadow'], 'var(--shadow-2)');
+  for (const k of ['--glass-highlight', '--glass-glow']) assert.equal(t[k], 'transparent', k);
+  for (const app of ['terminal', 'tube', 'line']) {
+    const own = rootVars(`src/accents/${app}.css`);
+    for (const k of ['--bg-ambient', '--nav-tint']) assert.equal(own[k], 'none', `${app} ${k}`);
+    assert.ok(!Object.keys(own).some((k) => k.startsWith('--glass-') && k !== '--glass-strong'), `${app} overrides no glass alias`);
+  }
+  for (const f of ['src/base.css', 'src/nav.css']) assert.ok(!/--glass-(sheen|glow|highlight)/.test(read(f)), `${f} uses no sheen/glow/highlight`);
 });
