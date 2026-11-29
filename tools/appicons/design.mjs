@@ -1,16 +1,15 @@
 // The transit app-icon family: palette, glyphs and scene builders. Every output is built from these.
 //
 // The style is Taskbar Glance's (and Claude Taskbar's): the tile of Claude's desktop app icon in the app's hue.
-//   - tile: squircle (superellipse n=4.5, fitted to the claude.exe tile Glance uses, ~92% of the frame), a very
-//     dark base and a big soft glow rising from the bottom, both Claude's tile colours moved to the app's accent
-//     hue (Glance's tint(): same saturation and value, new hue). Full-bleed variants (maskable, Apple, Tizen)
-//     drop the squircle.
+//   - tile: squircle (superellipse n=4.5, fitted to the claude.exe tile Glance uses, ~92% of the frame), one solid
+//     colour, the app's nav colour (so icon and rail match), with a simple vertical shade like the glyph's (0.4.4;
+//     until 0.4.3 a dark base with a soft glow). Full-bleed variants (maskable, Apple, Tizen) drop the squircle.
 //   - glyph: white, with Glance's depth: ~15% darker from its top to its bottom plus an inner shadow over the
 //     bottom half; the shade is white pulled toward the tile's hue. 44-unit strokes / 30-unit corner radii,
 //     fitted to the same optical box (~280 x 210) and centred by its bounds. Its two parts (the old accent and
 //     light elements) are separate shapes, so no gap is needed between them.
 //   - small sizes: the same icon downscaled (supersampled), never a separate glyph.
-import { roundedPolygon, unionBounds, transform, transformPaint, phi } from './scene.mjs'
+import { roundedPolygon, unionBounds, transform, transformPaint } from './scene.mjs'
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 
@@ -48,37 +47,35 @@ export const tint = (c, hue) => {
   return hsvToRgb([hue, s, v])
 }
 
-// Glance's sources: Claude's tile base and glow (dark browns) and the glyph's full shade (white leaning blue).
+// Glance's sources: Claude's tile base (a dark brown; now only Tube's pipe hollow) and the glyph's full shade (white leaning blue).
 const CLAUDE_BASE = [19, 11, 5]
-const CLAUDE_GLOW = [84, 46, 31]
 const GLANCE_SHADOW = [190, 205, 228]
 
-/** Share of the identity colour's value the glow reaches (Claude's own glow is much dimmer than its accent). */
-const GLOW_V = 0.9
 
 /**
- * The tile and glyph colours of an app. The base is Glance's dark tint at the identity hue; the glow is the identity
- * colour itself (its saturation and value, scaled by GLOW_V) so the tile reads as that colour; the glyph shade is
- * white pulled toward the hue.
+ * The glyph colours of an app, at the tile's (nav colour's) hue: `base` is Glance's dark tint (Tube's pipe hollow),
+ * `shade` is white pulled toward the hue (the glyph's depth).
  */
 export function palette(app) {
-  const [hue, sat, val] = rgbToHsv(APPS[app].tile ?? APPS[app].identity)
+  const [hue] = rgbToHsv(APPS[app].nav)
   return {
     hue,
     base: tint(CLAUDE_BASE, hue),
-    glow: hsvToRgb([hue, sat, Math.min(1, val * GLOW_V)]),
     shade: tint(GLANCE_SHADOW, hue),
   }
 }
 
-// `identity` is the first colour of the app's Coolors palette (docs/palettes.md); src/accents/<app>.css derives the UI accent from it.
-// `tile` (optional) is the colour the icon tile is tinted to when the identity is too dark to read as the app's colour:
-// Tube's Molten Lava is near-black, so its tile uses the UI accent (src/accents/tube.css --accent, #df6449 since 0.4.0).
+// `identity` is the first colour of the app's Coolors palette (docs/palettes.md). `nav` is the app's nav colour
+// (src/accents/<app>.css --nav-surface): the icon tile.
 export const APPS = {
-  terminal: { name: 'Terminal', identity: rgb('#477998') },
-  tube: { name: 'Tube', identity: rgb('#6f1a07'), tile: rgb('#df6449') },
-  line: { name: 'Line', identity: rgb('#4c956c') },
+  terminal: { name: 'Terminal', identity: rgb('#477998'), nav: rgb('#477998') },
+  tube: { name: 'Tube', identity: rgb('#6f1a07'), nav: rgb('#691e0d') },
+  line: { name: 'Line', identity: rgb('#4c956c'), nav: rgb('#2c6e49') },
 }
+
+// 0.4.4: the tile is the app's nav colour (`nav`, = src/accents/<app>.css --nav-surface), so icon and rail match.
+/** Share of the tile colour's value left at the bottom of its shade (top = the colour itself). */
+const TILE_SHADE_V = 0.82
 
 const STROKE = 44
 const C = 256 // grid centre
@@ -209,34 +206,14 @@ function glyphLayers(app, k, clip) {
 export const TILE = { t: 'se', cx: C, cy: C, a: 235, b: 235, n: 4.5 }
 
 /**
- * Glance's glow: a filled ellipse blurred by 0.12 of the frame, rising from below the tile. Drawn as an elliptical
- * radial gradient whose profile is a blurred edge (normal CDF across the rim), least-squares fitted to the
- * background of taskbar-glance's icon.png: relative to the tile box (x, y, side) centre (0.5, 1.1), radii
- * 0.5 x 0.4, edge blur 0.25 of the radius.
+ * The tile fill (0.4.4): one solid colour with a simple vertical shade, as the glyph has: the colour at the top,
+ * TILE_SHADE_V of its value at the bottom. (x, y, side) is the tile box the shade spans. The 0.3.x-0.4.3 glow is gone.
  */
-function glowPaint(glow, x, y, side) {
-  const rx = 0.5 * side
-  const ry = 0.4 * side
-  const q = 0.25
-  const U = 2 // the gradient runs to 2 radii, where the glow is gone
-  const stops = []
-  for (let i = 0; i <= 20; i++) {
-    const u = (i / 20) * U
-    stops.push([u / U, glow, Math.round(phi((1 - u) / q) * 1000) / 1000])
-  }
-  // Drop the stops inside a flat run (fully on near the centre, gone past the rim): same picture, smaller SVG.
-  const same = (i, j) => stops[i][2] === stops[j][2]
-  const kept = stops.filter((_, i) => i === 0 || i === stops.length - 1 || !(same(i, i - 1) && same(i, i + 1)))
-  return { t: 'radial', cx: x + 0.5 * side, cy: y + 1.1 * side, r: rx * U, sy: ry / rx, stops: kept }
-}
-
-/** Base + glow layers filling `shape`; (x, y, side) is the tile box the glow is placed in. */
 function background(app, shape, x = 0, y = 0, side = 512) {
-  const { base, glow } = palette(app)
-  return [
-    { shape, paint: { t: 'solid', c: base } },
-    { shape, paint: glowPaint(glow, x, y, side) },
-  ]
+  const c = APPS[app].nav
+  const [h, s, v] = rgbToHsv(c)
+  const dark = hsvToRgb([h, s, v * TILE_SHADE_V])
+  return [{ shape, paint: { t: 'linear', x1: 0, y1: y, x2: 0, y2: y + side, stops: [[0, c], [1, dark]] } }]
 }
 
 /** The standard icon: squircle tile with transparent corners (favicon, PWA "any", Windows .ico, brand mark). */
@@ -264,7 +241,7 @@ export function wideScene(app, w, h, { k = 1, glyphOnly = false } = {}) {
   const dy = h / 2 - C
   const layers = []
   if (!glyphOnly) {
-    // The glow keeps its proportions to the canvas height, centred.
+    // The tile shade spans the canvas height.
     layers.push(...background(app, { t: 'rect', x: 0, y: 0, w, h, r: 0 }, w / 2 - h / 2, 0, h))
   }
   const clip = glyphOnly ? transform(TILE, k, C * (1 - k), C * (1 - k)) : undefined

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.4 (2026-11-29)
+
+- **App icons: solid tiles.** The dark base + soft glow is replaced by one solid colour, the app's nav colour
+  (Terminal Cerulean `#477998`, Tube `#691e0d`, Line Turf Green `#2c6e49`), with a simple vertical shade (18% darker
+  at the bottom), like the glyph's. Icon and rail now match in every app. `appicons/**` regenerated; `glowPaint`,
+  `CLAUDE_GLOW`, `GLOW_V` and the `tile` field are gone (`nav` replaces it).
+- **Tube** nav and accent 12% less saturated: nav / `--warm` `#691e0d` (was Molten Lava `#6f1a07`), accent
+  `#d66a52` (was `#df6449`), focus `#e99781`. The contrast test's saturated-nav allowance is now 1.35:1 when the nav
+  is >= 0.4 more saturated than bg (Tube is 1.40:1).
+- The Library title's paper pill is gone from the docs (Tube drops `.page-title-paper`).
+
 ## 0.4.3 (2026-11-29)
 
 - **Terminal swaps its two colours**: the nav is Cerulean `#477998` exactly, the app icon's colour (Tube and
