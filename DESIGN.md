@@ -75,8 +75,45 @@ palette's light colour, never the accent (an accent on a coloured block is low c
 - `--nav-online`: the online dot (3:1); offline is a hollow ring in `--nav-text`.
 - `--nav-edge`: none; the colour block separates itself. The drawer keeps its soft open shadow and the flat scrim.
 
+The brand is the app's glyph alone (`Nav brand.glyph`: `brand-terminal`, `brand-tube`, `brand-line` in `icons.ts`,
+drawn by `tools/appicons/nav-glyphs.mjs` from the app-icon geometry) in `--nav-text`, sized and placed like the nav
+icons. No icon tile on the nav: the app icons (TV, Windows, favicon, PWA) keep their tiles.
+
 The Windows caption pill sits over the content, so it stays a content surface. Defaults in `tokens.css` keep a dark
 neutral nav for anything without an accent file (Dial).
+
+## Sizes
+
+One spacing and sizing scale for the three apps, in `src/tokens.css`. The unit is 0.4rem (4px at a 10px rem; the
+root rem is about 11.2px on phones, 12px at 1440px and 16px on the TV, so everything scales with it). Spaces and
+sizes are multiples of the unit; half-steps of 0.2rem (`--s0`) are only for nudges, hairlines and rings.
+
+| Token | Value | Use |
+|---|---|---|
+| `--s1..--s7` | 0.4, 0.8, 1.2, 1.6, 2.4, 3.2, 4.8rem | gaps and paddings: tight inside a group, wider between groups |
+| `--pad` | 4 / 2.4 / 1.6rem | page gutter (>=900px / <900px / <600px); horizontal rows and shelves bleed to the edge and pad back to it |
+| `--icon-md` | 2.4rem | every nav icon and the brand glyph (rail, drawer, phone bar) |
+| `--hit-min` | 4rem | touch floor: >= 44px at the smallest phone rem; 64px on the TV |
+| `--ctl-h` | 3.6rem (4rem < 900px) | buttons, icon buttons |
+| `--ctl-h-sm` | 2.8rem (4rem < 900px) | small buttons, chips |
+| `--ctl-h-lg` | 4rem | text fields |
+| `--pill-h` | 2.8rem | the paper title pill (not a control, so not raised on phones) |
+| `--rail-w`, `--nav-tile`, `--nav-gap` | 7.2, 5.2, 0.8rem | the rail, its rows (brand included) and their spacing |
+| `--tabbar-h`, `--tab-h` | 6.4, 5.6rem | the phone bar and its slots (a 0.4rem inset all round, concentric radii) |
+| `--title-lh`, `--page-top` | 2.4, 2.6rem | the page title row and its top |
+
+Alignment rules:
+
+- The rail is one column: every row is a `--nav-tile` square 1rem from the edge with its `--icon-md` icon centred
+  in it, so the brand glyph, every icon, the current bar and the clock share the rail's centre axis (3.6rem).
+- The brand row's centre line (1.2rem padding + 2.6rem) is the page title line: titles are `--fs-xl`, weight 600,
+  one `--title-lh` line from `--page-top`, so they centre on it; header actions sit on the same line.
+- Section titles are `--fs-lg`, weight 600, in all three apps; the lead row's title sits on a `--pill-h` paper pill.
+- Text in pills (buttons, chips, the title pill) is centred on Fira Code's caps, not its line box (0.124em of top
+  padding in flex pills; measured within 0.4px).
+- Count badges on nav icons are 1.6rem pills on the icon's top-right corner.
+- The TV keeps the same rem geometry (16px rem): controls are 57.6px, nav tiles 83px, focus scale 1.06 with room
+  for the ring inside every scroller.
 
 ## Type
 

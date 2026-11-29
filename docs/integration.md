@@ -25,7 +25,7 @@ interface NavItem {
   entry?: boolean            // focus enters the nav here instead of on the current item
 }
 <Nav
-  brand={{ name: 'Terminal', markSvg }}   // markSvg: appicons/<app>/mark.svg text (the icon tile, own colours)
+  brand={{ name: 'Terminal', glyph: 'brand-terminal' }}   // the app glyph alone, in --nav-text (0.4.0)
   items={ITEMS} footerItems={FOOT}        // items: Search first; footer (Settings): pinned to the rail bottom
   current={tabOf(stack[0].route)}         // ROOT of the route stack, never the top
   onSelect={(id, { reselect }) => ...}    // reselect: the current tab chosen again
@@ -69,7 +69,9 @@ Bar rule: at most 6 items visible on the bar (`items` + `footerItems`, minus `on
 Nav warns in dev when there are more. Labels are one line with ellipsis; keep them short
 (monospace): "Playing", not "Now playing".
 
-`markSvg`: import the synced asset as text with a relative path, e.g. from `client/src/ui/app.tsx`:
+`glyph` (0.4.0): `'brand-terminal'`, `'brand-tube'` or `'brand-line'` from the icon set; the nav draws it like its
+other icons (no tile). `markSvg` is the legacy alternative (the app-icon tile), used only without `glyph`. For other
+screens that show the full icon (Connect, About), import the synced asset as text with a relative path, e.g. from `client/src/ui/app.tsx`:
 `import markSvg from './transit/mark.svg?raw'` (from `client/src/ui/`; sync vendors the mark next to the other transit files since 0.1.2). Do not use `'/mark.svg?raw'`: Vite warns that
 files in `public/` should not be imported from the public root. `?raw` needs the
 `vite/client` types (`/// <reference types="vite/client" />`, usually in `vite-env.d.ts`).
@@ -302,7 +304,7 @@ function tabOf(r: Route): string {
 // matchMedia('(max-width: 899.98px)') && !html.tv (listen for changes).
 const immersive = top.route.name === 'player' || top.route.name === 'trailer'
 <div class={'app-shell' + (immersive ? ' nav-off' : '')}>
-  <Nav brand={{ name: 'Terminal', markSvg }} variant="cinematic" items={ITEMS} footerItems={FOOT}
+  <Nav brand={{ name: 'Terminal', glyph: 'brand-terminal' }} variant="cinematic" items={ITEMS} footerItems={FOOT}
        current={tabOf(stack[0].route)} onSelect={onTab} />
   <div class="app-stage">{stack.map(...)}</div>
   {actions ? <ActionSheet .../> : null}{toastMsg ? <Toast .../> : null}
@@ -351,7 +353,7 @@ function tabOf(stack: Entry[]): string {
   return r.name === 'search' || r.name === 'now' || r.name === 'settings' ? r.name : 'home'
 }
 <div class="app app-shell" ref={root} data-f-base="">
-  <Nav brand={{ name: 'Tube', markSvg }} items={ITEMS} footerItems={FOOT}
+  <Nav brand={{ name: 'Tube', glyph: 'brand-tube' }} items={ITEMS} footerItems={FOOT}
        current={tabOf(stack)} onSelect={onTab} />
   <div class="app-stage">{stack.map(...)}</div>
   <PlayerBar />
@@ -397,7 +399,7 @@ function tabOf(r: Route): Tab {            // the stack root is always { name: '
 }
 const immersive = top.route.name === 'reader' || top.route.name === 'book'
 <div class={'app-shell' + (immersive ? ' nav-off' : '')}>
-  <Nav brand={{ name: 'Line', markSvg }} items={ITEMS} footerItems={FOOT}
+  <Nav brand={{ name: 'Line', glyph: 'brand-line' }} items={ITEMS} footerItems={FOOT}
        current={tabOf(stack[0].route)} onSelect={onTab} />
   <div class="app-stage">{stack.map(...)}</div>
   {toastMsg ? <Toast .../> : null}
