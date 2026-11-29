@@ -45,12 +45,19 @@ for (const app of ['terminal', 'tube', 'line']) {
       assert.equal(v.replace(/\s/g, ''), rgb(t[k.slice(0, -4)]).join(','), `${app} ${k}`);
     }
     const bg = t['--bg'];
-    for (const k of ['--text', '--text-2', '--muted', '--accent', '--danger', '--success']) assert.ok(ratio(t[k], bg) >= 4.5, `${app} ${k} on bg ${ratio(t[k], bg).toFixed(2)}`);
+    const acText = /^var\(--accent\)$/.test(t['--accent-text']) ? t['--accent'] : t['--accent-text'];
+    t['--accent-text'] = acText;
+    // The accent as a fill (buttons, toggles): visible on the page, its own text readable. As text
+    // and icons, --accent-text (= --accent unless the theme's accent is a dark fill) keeps 4.5:1.
+    assert.ok(ratio(t['--accent'], bg) >= 2, `${app} accent fill on bg ${ratio(t['--accent'], bg).toFixed(2)}`);
+    for (const k of ['--text', '--text-2', '--muted', '--accent-text', '--danger', '--success']) assert.ok(ratio(t[k], bg) >= 4.5, `${app} ${k} on bg ${ratio(t[k], bg).toFixed(2)}`);
     assert.ok(ratio(t['--muted'], t['--surface-2']) >= 4.5, `${app} muted on surface-2`);
-    assert.ok(ratio(t['--accent'], t['--surface-3']) >= 3, `${app} accent on surface-3`);
+    assert.ok(ratio(t['--accent-text'], t['--surface-3']) >= 3, `${app} accent text on surface-3`);
     assert.ok(ratio(t['--focus'], bg) >= 3, `${app} focus`);
     assert.ok(ratio(t['--secondary'], bg) >= 3, `${app} secondary fill on bg`);
     assert.ok(ratio(t['--on-accent'], t['--accent']) >= 4.5, `${app} on-accent`);
+    const res = (k) => { const m = /^var\(--([\w-]+)\)$/.exec(t[k]); return m ? res('--' + m[1]) : t[k]; };
+    assert.ok(ratio(res('--on-accent-focus'), res('--accent-focus')) >= 4.5, `${app} primary button hover/focus text ${ratio(res('--on-accent-focus'), res('--accent-focus')).toFixed(2)}`);
     assert.ok(ratio(t['--on-secondary'], t['--secondary']) >= 4.5, `${app} on-secondary`);
     assert.ok(ratio(t['--on-danger'], t['--danger']) >= 4.5, `${app} on-danger`);
     // 0.3.1 palette roles: text on paper, paper as a fill, the progress colour(s) as UI.

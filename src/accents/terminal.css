@@ -33,9 +33,12 @@
 
   --accent-identity: #477998;
   --accent-identity-rgb: 71, 121, 152;
-  --accent: #d26e77;
-  --accent-rgb: 210, 110, 119;
-  --on-accent: #120809;
+  --accent: #a3333d;
+  --accent-rgb: 163, 51, 61;
+  --accent-text: #d26e77;
+  --accent-focus: #be3c47;
+  --on-accent-focus: #ffffff;
+  --on-accent: #ede8e3;
   --focus: #e09aa0;
 
   --secondary: #c4d6b0;
