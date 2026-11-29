@@ -52,13 +52,20 @@
         "from": "tizen/assemble-shell.mjs",
         "to": "/client/shells/tizen/assemble-shell.mjs"
       }
+    ],
+    "server": [
+      {
+        "from": "server/TransitAuth.cs",
+        "to": "/server/{App}.Server/Transit/TransitAuth.cs"
+      }
     ]
   },
   "apps": {
     "terminal": {
       "repo": "../terminal",
       "use": [
-        "tvshell"
+        "tvshell",
+        "server"
       ],
       "accent": "src/accents/terminal.css",
       "assets": {
@@ -83,7 +90,8 @@
     "tube": {
       "repo": "../tube",
       "use": [
-        "tvshell"
+        "tvshell",
+        "server"
       ],
       "accent": "src/accents/tube.css",
       "assets": {
@@ -108,7 +116,8 @@
     "line": {
       "repo": "../line",
       "use": [
-        "tvshell"
+        "tvshell",
+        "server"
       ],
       "accent": "src/accents/line.css",
       "assets": {
@@ -128,6 +137,32 @@
         "tizen/icon.png": "client/shells/tizen/icon.png",
         "tray-*.png": "windows/Line.Windows/",
         "tray.ico": "windows/Line.Windows/tray.ico"
+      }
+    },
+    "route": {
+      "repo": "../route",
+      "use": [
+        "tvshell",
+        "server"
+      ],
+      "accent": "src/accents/route.css",
+      "assets": {
+        "favicon.svg": "client/public/favicon.svg",
+        "route.ico": [
+          "windows/Route.Windows/route.ico",
+          "client/public/favicon.ico"
+        ],
+        "mark.svg": [
+          "client/public/mark.svg",
+          "client/src/ui/transit/mark.svg"
+        ],
+        "icon-192.png": "client/public/icons/icon-192.png",
+        "icon-512.png": "client/public/icons/icon-512.png",
+        "maskable-512.png": "client/public/icons/maskable-512.png",
+        "apple-touch-icon.png": "client/public/icons/apple-touch-icon.png",
+        "tizen/icon.png": "client/shells/tizen/icon.png",
+        "tray-*.png": "windows/Route.Windows/",
+        "tray.ico": "windows/Route.Windows/tray.ico"
       }
     },
     "dial": {

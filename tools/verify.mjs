@@ -8,7 +8,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT_LINE = '"transit:verify": "node src/ui/transit/verify.mjs"';
-const TEXT = new Set(['.css', '.ts', '.tsx', '.js', '.mjs', '.json', '.svg', '.txt']);
+const TEXT = new Set(['.css', '.ts', '.tsx', '.js', '.mjs', '.json', '.svg', '.txt', '.cs']);
 const here = dirname(fileURLToPath(import.meta.url));
 
 function hash(file) {

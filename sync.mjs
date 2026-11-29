@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Vendors transit-ui into the app repos.
-//   node sync.mjs <terminal|tube|line|dial|all> [--check] [--dry-run] [--strict]
+//   node sync.mjs <terminal|tube|line|route|dial|all> [--check] [--dry-run] [--strict]
 //                 [--upstream <dir>] [--config <file>] [--repo <dir>]
 // Zero dependencies. Config: transit.config.json. See PLAN.md.
 // An app may override the top-level `dest` and `shared` (e.g. Dial, a plain-HTML page with no
@@ -9,14 +9,16 @@
 // An app may also opt into named extra sets (`use: ["tvshell"]` -> top-level `sets.tvshell`),
 // appended to its shared entries. In any shared entry a `to` starting with "/" is relative to
 // the app repo root instead of `dest` (e.g. the TV shell's boot.js -> /client/shells/tizen/).
+// A `to` may name the app (0.5.0): `{app}` is its key ("route"), `{App}` its PascalCase name
+// (the app's `name`, else the key capitalised: "Route"), e.g. /server/{App}.Server/Transit/.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, basename, sep, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const HEADER_EXT = { '.css': 'block', '.ts': 'line', '.tsx': 'line', '.mjs': 'line', '.js': 'line' };
-const TEXT_EXT = new Set(['.css', '.ts', '.tsx', '.js', '.mjs', '.json', '.svg', '.txt']);
+const HEADER_EXT = { '.css': 'block', '.ts': 'line', '.tsx': 'line', '.mjs': 'line', '.js': 'line', '.cs': 'line' };
+const TEXT_EXT = new Set(['.css', '.ts', '.tsx', '.js', '.mjs', '.json', '.svg', '.txt', '.cs']);
 const ext = (f) => { const i = f.lastIndexOf('.'); return i < 0 ? '' : f.slice(i).toLowerCase(); };
 const posixify = (p) => p.split(sep).join('/');
 
@@ -84,7 +86,7 @@ function plan(cfg, appName, upstream, strict) {
 
   for (const s of sharedOf(cfg, app, appName)) {
     const from = join(upstream, s.from);
-    const to = targetOf(dest, s.to);
+    const to = targetOf(dest, expandApp(s.to, appName, app));
     if (!existsSync(from)) { miss(s.from, s.to && to); continue; }
     if (statSync(from).isFile()) { add(from, to); continue; }
     const ex = (s.exclude ?? []).map(globToRe);
@@ -128,6 +130,15 @@ export function sharedOf(cfg, app, appName = '?') {
     out.push(...set);
   }
   return out;
+}
+
+// The app placeholders of a target: {app} = the app key, {App} = its PascalCase name.
+export function expandApp(to, appName, app = {}) {
+  if (to == null) return to;
+  const pascal = typeof app.name === 'string' && /^[A-Za-z][A-Za-z0-9]*$/.test(app.name)
+    ? app.name
+    : appName.charAt(0).toUpperCase() + appName.slice(1);
+  return to.replace(/\{app\}/g, appName).replace(/\{App\}/g, pascal);
 }
 
 // Repo-relative destination of a shared entry: "/x/y" is relative to the repo root, else to dest.
