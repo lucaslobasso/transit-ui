@@ -19,9 +19,9 @@ Every palette colour has one clear, visible job (tested: each `--palette-n` is u
 
 | App | Colour | Job |
 |---|---|---|
-| Terminal | Brown Red `#a3333d` | the nav: rail, drawer and phone bar, exact (`--nav-surface`); also `--danger` lightened `#e5636d` |
+| Terminal | Cerulean `#477998` | the nav: rail, drawer and phone bar, exact (`--nav-surface`), the app icon's colour (0.4.3) |
 | | Coffee Bean `#291f1e` | the content background (`--bg`, exact since 0.4.1); surfaces step up from it |
-| | Cerulean `#477998` | the accent, lightened `#4182ab`: primary buttons, focus ring, actions |
+| | Brown Red `#a3333d` | the accent, exact as a fill (primary buttons, toggles; light text on it); `--accent-text` `#d26e77` as text and icons; `--danger` is an orange `#f29a3e` (0.4.3) |
 | | Tea Green `#c4d6b0` | secondary: progress, watched / in library, selected chips, `.btn-secondary`, title pills (tint `#e2ecd7`), count badges |
 | Tube | Molten Lava `#6f1a07` | the nav, exact; its hue lightened `#df6449` is the accent (actions, focus) |
 | | Dark Coffee `#2b2118` | the neutrals are tinted toward it (`--bg` `#261e17` since 0.4.1); `--on-secondary` |
@@ -59,7 +59,7 @@ segment; `--paper` is for the few light elements with dark text.
 
 ## Navigation: on colour
 
-The rail, the drawer and the phone bar are one solid block of a palette colour (`--nav-surface`: Terminal Brown Red,
+The rail, the drawer and the phone bar are one solid block of a palette colour (`--nav-surface`: Terminal Cerulean,
 Tube Molten Lava, Line Turf Green), the one large area of colour in each app. Everything on it is drawn from the
 palette's light colour, never the accent (an accent on a coloured block is low contrast):
 

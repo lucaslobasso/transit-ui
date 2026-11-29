@@ -27,14 +27,14 @@ tints behind content (`DESIGN.md`). Surfaces are the solid neutral steps below.
   `--nav-online` are set from the palette's light colour (rules and floors in `DESIGN.md`, tested).
 - `--bg-ambient`, `--nav-tint`: legacy, `none` in every theme since 0.4.0.
 
-## Terminal: Cerulean on Coffee Bean
+## Terminal: Brown Red and Cerulean on Coffee Bean
 
 | # | Name | Hex | Role |
 |---|------|-----|------|
-| 1 | Cerulean | `#477998` | identity; UI accent `--accent` `#5093bd` (4.77:1, 3.10:1 on surface-3; `#4182ab` before 0.4.1): primary buttons, actions; focus `#7dafce` (6.80:1) |
+| 1 | Cerulean | `#477998` | identity (app icon) and, since 0.4.3, the nav (`--nav-surface`, exact): text white 4.71:1, labels `#fafcfd` 4.58:1, muted icons `#d3e1ea` 3.53:1, paper badge `#e2ecd7` 3.86:1, online dot Tea Green 3.05:1. Until 0.4.2 it was the UI accent (`#5093bd`) |
 | 2 | Tea Green | `#c4d6b0` | `--secondary` (selected chips, `.btn-secondary`), `--success` ("In library", the watched tick, intro zone), `--paper` and `--progress-fill` (resume bars): 12.39:1, on it `#1d1716` 11.46:1 |
 | 3 | Coffee Bean | `#291f1e` | the page itself: bg `#291f1e` (exact, since 0.4.1; was `#130e0e`), surfaces step up from it: surface-1 `#342827`, surface-2 `#3f3130` (unselected chips), surface-3 `#4c3c3a` |
-| 4 | Brown Red | `#a3333d` | the nav (`--nav-surface`, exact): text `#ede8e3` 5.57:1, labels `#e4d2cf` 4.65:1, muted icons `#d7b2b1` 3.52:1, paper badge `#e2ecd7` 5.56:1, online dot Tea Green 4.39:1. Also `--warm` (tints only) and `--danger`, lightened at its hue to `#e5636d` (5.78:1; the raw colour is 2.81:1) |
+| 4 | Brown Red | `#a3333d` | since 0.4.3 the accent, exact as a fill (`--accent`: primary buttons, toggles, sliders, focused rows; `--on-accent` `#ede8e3` 5.57:1; 2.37:1 against bg). As text and icons `--accent-text` `#d26e77` (4.76:1, 3.10:1 on surface-3); primary hover/focus `--accent-focus` `#be3c47` with white (5.35:1); focus ring `#e09aa0` (7.10:1). Also `--warm` (tints only). Until 0.4.2 it was the nav. `--danger` is now an orange `#f29a3e` (7.23:1, hue 31) so errors differ from the accent |
 
 Text stays a warm neutral: `#ede8e3` (15.73:1), text-2 `#c9c0ba` (10.70:1), muted `#9d928d` (6.32:1, 5.29:1 on surface-2;
 Since 0.4.1 text is 13.18:1, text-2 8.96:1 and muted `#a69c97` 5.98:1 (4.62:1 on surface-2). Accent on surface-3 3.10:1.
