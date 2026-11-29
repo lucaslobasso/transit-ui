@@ -23,7 +23,7 @@ Every palette colour has one clear, visible job (tested: each `--palette-n` is u
 | | Coffee Bean `#291f1e` | the content background (`--bg`, exact since 0.4.1); surfaces step up from it |
 | | Brown Red `#a3333d` | the accent, exact as a fill (primary buttons, toggles; light text on it); `--accent-text` `#d26e77` as text and icons; `--danger` is an orange `#f29a3e` (0.4.3) |
 | | Tea Green `#c4d6b0` | secondary: progress, watched / in library, selected chips, `.btn-secondary`, title pills (tint `#e2ecd7`), count badges |
-| Tube | Molten Lava `#6f1a07` | the nav, exact; its hue lightened `#df6449` is the accent (actions, focus) |
+| Tube | Molten Lava `#6f1a07` | the nav, 12% less saturated `#691e0d` (0.4.4); its hue lightened `#d66a52` is the accent (actions, focus) |
 | | Dark Coffee `#2b2118` | the neutrals are tinted toward it (`--bg` `#261e17` since 0.4.1); `--on-secondary` |
 | | Ivory Mist `#f7f3e3` | text, paper pills (the playing row, titles), nav text and badges |
 | | Platinum `#ecf0f1` | secondary: progress (`--progress-fill`), selected chips, secondary buttons, count badges |

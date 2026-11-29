@@ -18,7 +18,7 @@ tints behind content (`DESIGN.md`). Surfaces are the solid neutral steps below.
 
 - `--secondary`: selected chips / segments, `.btn-secondary` (a fill with `--on-secondary` text).
 - `--paper` / `--on-paper`: the palette's light colour as a "paper" fill with dark text: the playing track row (Tube),
-  unread counts (Line), the Library title (Tube), `.badge-paper`. on-paper on paper >= 4.5:1, paper on bg >= 3:1.
+  unread counts (Line), `.badge-paper`. on-paper on paper >= 4.5:1, paper on bg >= 3:1.
 - `--warm`: a deep second hue for small tints only (0.4.0: no background washes). Never text (text over it keeps
   >= 4.5:1, tested).
 - `--progress-fill`: progress bars and watched / read marks (each colour >= 3:1 on bg, tested).
@@ -43,14 +43,14 @@ Since 0.4.1 text is 13.18:1, text-2 8.96:1 and muted `#a69c97` 5.98:1 (4.62:1 on
 
 | # | Name | Hex | Role |
 |---|------|-----|------|
-| 1 | Molten Lava | `#6f1a07` | identity, the nav (`--nav-surface`, exact: Ivory Mist on it 10.34:1, labels and muted icons `#c7a796` 5.14:1, online dot 5.52:1) and `--warm` (tints only). Too dark for a UI accent as is: `--accent` is its hue lightened, `#df6449` (5.46:1, 4.15:1 on surface-3), focus `#f0937a` (8.26:1) |
-| 2 | Ivory Mist | `#f7f3e3` | `--text` (17.03:1); text-2 `#d2cbba` (11.71:1), muted `#a39a8c` (5.90:1, 4.60:1 on surface-2; was `#9a9081`). `--paper` with Dark Coffee text (14.16:1): the playing track row, the Library title; nav text and badges |
+| 1 | Molten Lava | `#6f1a07` | identity; with 12% less saturation (0.4.4) `#691e0d`: the nav (`--nav-surface`: Ivory Mist on it 10.54:1, labels and muted icons `#c7a796` 5.24:1; 1.40:1 against bg, told apart by its saturation), `--warm` (tints only) and the app icon tile. Too dark for a UI accent as is: `--accent` is its hue lightened and desaturated 12%, `#d66a52` (4.72:1, 3.15:1 on surface-3; was `#df6449`), focus `#e99781` |
+| 2 | Ivory Mist | `#f7f3e3` | `--text` (17.03:1); text-2 `#d2cbba` (11.71:1), muted `#a39a8c` (5.90:1, 4.60:1 on surface-2; was `#9a9081`). `--paper` with Dark Coffee text (14.16:1): the playing track row; nav text and badges |
 | 3 | Platinum | `#ecf0f1` | `--secondary` (selected chips, secondary buttons, count badges) and `--progress-fill`: 16.50:1, on it Dark Coffee 13.72:1 |
 | 4 | Dark Coffee | `#2b2118` | neutrals: since 0.4.1 bg `#261e17` (was `#14100c`; the old unselected chip colour; the Molten Lava nav is 1.43:1 from it, told apart by its saturation), surfaces `#31271e` `#3c3026` `#483a2e`; `--on-secondary` |
 
-**Icon tile.** Molten Lava is near-black, so the app icon's tile is tinted to the UI accent `#df6449` (`tile` in
-tools/appicons/design.mjs) rather than to the identity. Until 0.4.0 it was the 0.3.x ember `#ef6a2a`; 0.4.0
-regenerated `appicons/tube/**` at the new accent.
+**Icon tile.** Since 0.4.4 every app icon is a solid tile in the app's nav colour (`nav` in
+tools/appicons/design.mjs) with a simple vertical shade, so the icon and the rail match: Tube's is `#691e0d`. Until
+0.4.3 the tile was a dark base with a glow, tinted to the UI accent for Tube.
 
 **Accent vs danger.** 0.2.2 lightened Molten Lava to a red `#e8360f` (hue 11), which sat next to `--danger` `#ef6f62`
 (hue 5): a selected item and an error looked alike. 0.3.0 moved Tube's `--danger` to a rose `#f2679b` at hue 337
