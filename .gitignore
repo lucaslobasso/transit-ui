@@ -3,3 +3,5 @@ node_modules/
 screenshots/
 server/**/bin/
 server/**/obj/
+
+.claude/

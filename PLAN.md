@@ -1,3 +1,5 @@
+> Historical design plan (written before the first release); the current state is in README.md and DESIGN.md.
+
 # transit-ui: one family look for Terminal, Tube, Line
 
 ## Context
@@ -38,7 +40,7 @@ Each app: branch `transit-ui` in a worktree, draft PR, one commit per unit. tran
 **Phase 4 – verification**: V1 sonnet builds Playwright headless screenshot script in transit-ui `tools/` (375x812, 820x1180, 1440x900, 1920x1080 + `html.tv`; every tab, detail, sheet, player/reader, arrow-key focus states). Main thread reviews screenshots, dispatches fix-ups (sonnet / opus for design calls).
 
 ## Verification
-Per unit: `npm run typecheck`, `npm test`, `npm run build`, `npm run build:tizen`, `npm run transit:verify`, `node ../transit-ui/sync.mjs --check`; `lint-css.mjs`. Data: Terminal `?mock=1`; Tube/Line against their Docker containers (already running in personal-arr; ask before any `compose up`/redeploy of the live stack). Headless only, no visible windows/audio, no real TV. Unit tests for focus.ts shell candidates and Line rescale.
+Per unit: `npm run typecheck`, `npm test`, `npm run build`, `npm run build:tizen`, `npm run transit:verify`, `node ../transit-ui/sync.mjs --check`; `lint-css.mjs`. Data: Terminal `?mock=1`; Tube/Line against their Docker containers (running in Docker; do not redeploy a live stack without asking). Headless only, no visible windows/audio, no real TV. Unit tests for focus.ts shell candidates and Line rescale.
 
 ## Risks
 woff/static font on Chromium 63 (no variable font); Tizen assemble must ship fonts; font weight budget ~600–800 KB; ligature misreads (`.no-liga`); monospace label overflow (Tube "Now playing" → "Playing"); `env()` only behind `@supports` (CSS guard allow-list); hero legibility under translucent rail; correct Tizen icon size (generate several, check Samsung spec); focus.ts patch + Line rescale are regression hotspots. Found in phase 1, fixed in 0.1.1: rail Up/Down could leave the rail for a nearer card (focus-shell rule d); the fixed `.app-stage` stacks in-screen sheets under the nav (render overlays outside it, or `html.sheet-open`); rings on mouse clicks (opt-in `keys-mode.ts`); three diverging font-extraction copies in the apps' assemble.mjs (shared `extract-fonts.mjs`); importing `/mark.svg?raw` from public/ (use a relative path).
