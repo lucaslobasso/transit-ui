@@ -823,7 +823,7 @@ API (the same in every app):
 - CORS: `WithTransitHeaders(...)` allows `X-Transit-Device`, `Content-Type`, `Range` plus the app's own headers (Line's
   `AllowAnyHeader()` already does). Preflights pass without auth; a 401 still carries the CORS headers.
 - CLI (no secret needed): `printf '1234\n' | docker exec -i <app> /app/<server> --transit-set-pin kai
-  [--jellyfin-user kaiman]` (creates or updates; the PIN is read from stdin), `--transit-delete-user <name>`,
+  [--jellyfin-user alex]` (creates or updates; the PIN is read from stdin), `--transit-delete-user <name>`,
   `--transit-list-users`. Bootstrap the first user this way or from Settings > Users while there is none.
 - Tests: `npm run test:server` (`dotnet test server/tests`) builds the file with the Web SDK's usings, warnings as
   errors and the trim / AOT analyzers.

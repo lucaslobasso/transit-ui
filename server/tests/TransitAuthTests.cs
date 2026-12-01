@@ -186,7 +186,7 @@ public class TransitAuthTests
     public async Task Login_sets_an_httponly_lax_cookie_that_signs_requests_in()
     {
         await using var f = new Fixture();
-        f.AddUser("kai", "1234", jellyfin: "kaiman");
+        f.AddUser("kai", "1234", jellyfin: "alex");
         var c = await f.Client();
         Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/me")).StatusCode);
         var state = await Json(await Get(c, "/api/auth/state"));
@@ -207,7 +207,7 @@ public class TransitAuthTests
 
         var me = await Get(c, "/api/me", cookie);
         Assert.Equal(HttpStatusCode.OK, me.StatusCode);
-        Assert.Equal("kai|kaiman", await me.Content.ReadAsStringAsync());
+        Assert.Equal("kai|alex", await me.Content.ReadAsStringAsync());
         state = await Json(await Get(c, "/api/auth/state", cookie));
         Assert.True(state.GetProperty("signedIn").GetBoolean());
         Assert.Equal("kai", state.GetProperty("name").GetString());
@@ -302,9 +302,9 @@ public class TransitAuthTests
         var c = await f.Client();
         Assert.Equal(HttpStatusCode.OK, (await Get(c, "/api/me")).StatusCode);
         Assert.False((await Json(await Get(c, "/api/auth/state"))).GetProperty("required").GetBoolean());
-        var made = await Send(c, HttpMethod.Post, "/api/auth/admin/users", "{\"name\":\"Kai\",\"pin\":\"2468\",\"jellyfinUser\":\"kaiman\"}");
+        var made = await Send(c, HttpMethod.Post, "/api/auth/admin/users", "{\"name\":\"Kai\",\"pin\":\"2468\",\"jellyfinUser\":\"alex\"}");
         Assert.Equal(HttpStatusCode.Created, made.StatusCode);
-        Assert.Equal("kaiman", (await Json(made)).GetProperty("jellyfinUser").GetString());
+        Assert.Equal("alex", (await Json(made)).GetProperty("jellyfinUser").GetString());
         // now required: anonymous admin calls stop
         Assert.True((await Json(await Get(c, "/api/auth/state"))).GetProperty("required").GetBoolean());
         Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/auth/admin/users")).StatusCode);
@@ -374,11 +374,11 @@ public class TransitAuthTests
         Assert.Equal(HttpStatusCode.NoContent, (await Login(c, "ana", "1111")).StatusCode);
 
         // kai changes their own PIN: a fresh cookie comes back with the answer
-        var own = await Send(c, HttpMethod.Put, "/api/auth/admin/users/kai", "{\"pin\":\"4321\",\"jellyfinUser\":\"kaiman\"}", kai);
+        var own = await Send(c, HttpMethod.Put, "/api/auth/admin/users/kai", "{\"pin\":\"4321\",\"jellyfinUser\":\"alex\"}", kai);
         Assert.Equal(HttpStatusCode.OK, own.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/me", kai)).StatusCode);
         kai = CookieOf(own);
-        Assert.Equal("kai|kaiman", await (await Get(c, "/api/me", kai)).Content.ReadAsStringAsync());
+        Assert.Equal("kai|alex", await (await Get(c, "/api/me", kai)).Content.ReadAsStringAsync());
 
         // rename (conflict first), then delete
         Assert.Equal(HttpStatusCode.Conflict, (await Send(c, HttpMethod.Put, "/api/auth/admin/users/ana", "{\"name\":\"Kai\"}", kai)).StatusCode);
@@ -394,7 +394,7 @@ public class TransitAuthTests
     public async Task Media_token_signs_in_get_and_head_media_requests_only()
     {
         await using var f = new Fixture();
-        f.AddUser("kai", "1234", jellyfin: "kaiman");
+        f.AddUser("kai", "1234", jellyfin: "alex");
         var c = await f.Client();
         Assert.Equal(HttpStatusCode.Unauthorized, (await Get(c, "/api/auth/token")).StatusCode);
 
@@ -403,7 +403,7 @@ public class TransitAuthTests
         var body = await Json(await Get(c, "/api/auth/token", cookie));
         var tt = body.GetProperty("token").GetString()!;
         Assert.Equal(f.Now.AddHours(12).ToUnixTimeSeconds(), body.GetProperty("expires").GetInt64());
-        Assert.Equal("kai|kaiman", await (await Get(c, "/api/me?tt=" + tt)).Content.ReadAsStringAsync());
+        Assert.Equal("kai|alex", await (await Get(c, "/api/me?tt=" + tt)).Content.ReadAsStringAsync());
         var head = await c.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/api/me?tt=" + tt));
         Assert.NotEqual(HttpStatusCode.Unauthorized, head.StatusCode);
         var dev = (await Json(await Get(c, "/api/auth/token", device: "dev-key-123"))).GetProperty("token").GetString()!;
@@ -452,7 +452,7 @@ public class TransitAuthTests
     public async Task Users_file_is_written_atomically_in_the_shared_format_and_reread_when_it_changes()
     {
         await using var f = new Fixture();
-        f.AddUser("kai", "1234", jellyfin: "kaiman");
+        f.AddUser("kai", "1234", jellyfin: "alex");
         var doc = JsonDocument.Parse(File.ReadAllText(f.UsersPath)).RootElement;
         var u = doc.GetProperty("users")[0];
         foreach (var k in new[] { "name", "pinHash", "salt", "iterations", "jellyfinUser", "version" }) Assert.True(u.TryGetProperty(k, out _), k);
@@ -486,12 +486,12 @@ public class TransitAuthTests
         var output = new StringWriter();
         var errors = new StringWriter();
         Assert.False(TransitAuth.RunCli(["--urls", "x"], new StringReader(""), output, errors, f.Options));
-        Assert.True(TransitAuth.RunCli(["--transit-set-pin", "kai", "--jellyfin-user", "kaiman"], new StringReader("2468\n"), output, errors, f.Options));
+        Assert.True(TransitAuth.RunCli(["--transit-set-pin", "kai", "--jellyfin-user", "alex"], new StringReader("2468\n"), output, errors, f.Options));
         Assert.Contains("created kai", output.ToString());
         var auth = new TransitAuth(f.Options);
         var u = auth.Users.Find("kai")!;
         Assert.True(TransitAuth.VerifyPin(u, "2468"));
-        Assert.Equal("kaiman", u.JellyfinUser);
+        Assert.Equal("alex", u.JellyfinUser);
         var v1 = u.Version;
 
         Assert.True(TransitAuth.RunCli(["--transit-set-pin", "kai"], new StringReader("1357"), output, errors, f.Options));
@@ -499,10 +499,10 @@ public class TransitAuthTests
         u = auth.Users.Find("kai")!;
         Assert.True(TransitAuth.VerifyPin(u, "1357"));
         Assert.True(u.Version > v1);
-        Assert.Equal("kaiman", u.JellyfinUser);
+        Assert.Equal("alex", u.JellyfinUser);
 
         Assert.True(TransitAuth.RunCli(["--transit-list-users"], new StringReader(""), output, errors, f.Options));
-        Assert.Contains("kai (jellyfin: kaiman)", output.ToString());
+        Assert.Contains("kai (jellyfin: alex)", output.ToString());
 
         var before = Environment.ExitCode;
         Assert.True(TransitAuth.RunCli(["--transit-set-pin", "kai"], new StringReader("12"), output, errors, f.Options));
