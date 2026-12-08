@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Renders one app's palette strip with the real CSS. ?accent=terminal|tube|line|route|dial
+     Used by tools/screenshots.mjs for docs/images/accents.png (not part of the system). -->
+<html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../src/fonts.css">
+<link rel="stylesheet" href="../src/tokens.css">
+<link rel="stylesheet" id="accent" href="../src/accents/terminal.css">
+<script>
+  var a = (location.search.match(/accent=(\w+)/) || [0, 'terminal'])[1];
+  document.getElementById('accent').href = '../src/accents/' + a + '.css';
+  document.documentElement.setAttribute('data-theme', 'dark');
+</script>
+<link rel="stylesheet" href="../src/base.css">
+<style>
+  body { margin: 0; padding: 2.4rem 3rem; width: 120rem; box-sizing: border-box; }
+  .row { display: flex; align-items: center; }
+  .name { width: 11rem; font-size: var(--fs-lg); font-weight: 700; }
+  .sw { width: 8.4rem; margin-right: 1rem; }
+  .sw i { display: block; height: 4.4rem; border-radius: var(--r-sm); border: 1px solid var(--line); }
+  .sw b { display: block; margin-top: .5rem; color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
+  .btns { margin-left: auto; display: flex; align-items: center; }
+  .btns > * { margin-left: 1rem; }
+</style></head>
+<body>
+<div class="row">
+  <div class="name" id="n"></div>
+  <div class="sw"><i style="background:var(--bg)"></i><b>--bg</b></div>
+  <div class="sw"><i style="background:var(--surface-1)"></i><b>--surface-1</b></div>
+  <div class="sw"><i style="background:var(--surface-2)"></i><b>--surface-2</b></div>
+  <div class="sw"><i style="background:var(--surface-3)"></i><b>--surface-3</b></div>
+  <div class="sw"><i style="background:var(--nav-surface)"></i><b>--nav-surface</b></div>
+  <div class="sw"><i style="background:var(--accent)"></i><b>--accent</b></div>
+  <div class="sw"><i style="background:var(--secondary)"></i><b>--secondary</b></div>
+  <div class="sw"><i style="background:var(--text)"></i><b>--text</b></div>
+  <div class="btns"><button class="btn btn-primary">Play</button><button class="btn">Details</button><span class="chip chip-accent">New</span></div>
+</div>
+<script>document.getElementById('n').textContent = a[0].toUpperCase() + a.slice(1);</script>
+</body></html>
