@@ -7,7 +7,7 @@ Terminal (video/Jellyfin), Tube (YouTube Music) and Line (manga/ebooks) are one 
 
 0.5.0 (2026-11-29): a fourth app, **Route** (files and a player, plum theme), joins with the same pieces (`apps.route`), and every app server gets the shared PIN gate (`server/TransitAuth.cs` via the `server` set, `src/auth/` in the clients, the TV device key in the `.wgt`; docs/integration.md section 12). Apps integrate it in their own repos.
 
-User decisions: same nav system everywhere (left rail on TV/desktop, bottom bar on phone/tablet); shared neutral base + one accent per app; **Fira Code with ligatures on** as the bundled UI font; new private repo `lucaslobasso/transit-ui` vendored into each app by a sync script (no submodules/npm).
+User decisions: same nav system everywhere (left rail on TV/desktop, bottom bar on phone/tablet); shared neutral base + one accent per app; **Fira Code with ligatures on** as the bundled UI font; a new repo `lucaslobasso/transit-ui` vendored into each app by a sync script (no submodules/npm).
 
 ## Design spec (transit-ui)
 - **Root sizing**: Terminal basis everywhere: `html{font-size:calc(100vw/120)}` ≥1280 / `html.tv`; below 1280 `calc(11.5px - 0.0651vw)` (continuous, no jumps). Line rems ×1.5 to match.
