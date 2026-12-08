@@ -7,7 +7,7 @@ Terminal (video/Jellyfin), Tube (YouTube Music) and Line (manga/ebooks) are one 
 
 0.5.0 (2026-11-29): a fourth app, **Route** (files and a player, plum theme), joins with the same pieces (`apps.route`), and every app server gets the shared PIN gate (`server/TransitAuth.cs` via the `server` set, `src/auth/` in the clients, the TV device key in the `.wgt`; docs/integration.md section 12). Apps integrate it in their own repos.
 
-User decisions: same nav system everywhere (left rail on TV/desktop, bottom bar on phone/tablet); shared neutral base + one accent per app; **Fira Code with ligatures on** as the bundled UI font; new private repo `lucaslobasso/transit-ui` vendored into each app by a sync script (no submodules/npm).
+User decisions: same nav system everywhere (left rail on TV/desktop, bottom bar on phone/tablet); shared neutral base + one accent per app; **Fira Code with ligatures on** as the bundled UI font; a new repo `lucaslobasso/transit-ui` vendored into each app by a sync script (no submodules/npm).
 
 ## Design spec (transit-ui)
 - **Root sizing**: Terminal basis everywhere: `html{font-size:calc(100vw/120)}` ≥1280 / `html.tv`; below 1280 `calc(11.5px - 0.0651vw)` (continuous, no jumps). Line rems ×1.5 to match.
@@ -19,7 +19,7 @@ User decisions: same nav system everywhere (left rail on TV/desktop, bottom bar 
 - **Contents**: tokens.css, base.css (buttons, chips, cards, sheet, toast, dialog, field, toggle, slider, spinner, skeleton, empty/error), nav.css + Nav.tsx, unified icon set (24px/2px stroke, typed names, fallback glyph), fonts/, app-icon family generator (shared squircle + gradient + accent glow; glyphs: Terminal `>_`+play, Tube EQ bars, Line page lines → favicon svg, PWA 192/512/maskable, Tizen png, Windows .ico, tray), `sync.mjs` (vendor to `client/src/ui/transit/` + `transit.json` hashes, `--check`), `npm run transit:verify` per app for CI, `lint-css.mjs` (Chromium 63 rules), specimen page.
 
 ## Work units (subagent + explicit model; P = parallel)
-Each app: branch `transit-ui` in a worktree, draft PR, one commit per unit. transit-ui: new private repo in `Documents\GitHub\transit-ui`.
+Each app: branch `transit-ui` in a worktree, draft PR, one commit per unit. transit-ui: a new repo next to the apps.
 
 **Phase 0 – transit-ui**
 - U0.1 tokens/base/font pipeline (fonttools in throwaway container), specimen — **opus**, P
