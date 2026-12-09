@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.2 (2026-12-09)
+
+**PIN keypad fix** and a shared **pull-to-refresh**. Apps re-sync (two new files in `src/`).
+
+- **PIN keypad always 3 x 4** (`auth.css`): `.pin-pad` was a wrapping flex row with a fixed width and fixed 8rem keys,
+  so on phones and tablets where the padded gate came out a little narrower the third key wrapped and the pad showed
+  two columns. It is now `display: grid` with `repeat(3, minmax(0, 1fr))`, `grid-gap` (Chromium 63 has grid), at
+  most 27.2rem wide (26.4rem under 600px) and `max-width: 100%`: keys fill their cell and narrow with the screen,
+  never wrap. Rows are 6.4rem (5.2rem under 600px tall). The TV focus ring and scale fall in the gate's `--pad`
+  gutter. Checked at 320, 360, 390, 412, 768, 800, 1024 and 1280px wide, 844x390 and 1920x1080 TV. test: the pad's
+  grid structure and no fixed key width or margin in any query.
+- **Pull-to-refresh** (`src/pull-refresh.ts`, `src/use-pull-refresh.ts`, `.pull-refresh` in base.css):
+  `usePullRefresh(ref, onRefresh, { threshold?, enabled? })` for Preact and `attachPullRefresh(el, onRefresh, opts)`
+  without. Touch only (never a mouse, never `html.tv`); starts only at scrollTop 0 on a mostly vertical downward drag
+  (taps and `[data-hscroll]` swipes untouched); rubber band to 128px, refresh past 64px, the `refresh` glyph on a
+  round chip that turns with the pull and spins until the promise settles (>= 450ms); transform / opacity only,
+  reduced motion respected; passive listeners except touchmove, which cancels only during a pull;
+  `overscroll-behavior-y: contain` on the scroller while attached. Wiring: integration.md section 13.
+  test: `pull-refresh.test.mjs` (rubber band, direction, state machine, attach with fakes, CSS).
+
 ## 0.5.1 (2026-11-29)
 
 **Route palette**: two colours added, Light Blue `#93b7be` and Mint Cream `#f1fffa` (`--palette-5`, `--palette-6`).
