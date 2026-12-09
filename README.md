@@ -51,6 +51,7 @@ browser). Each app runs as a server in Docker on your machine or NAS; the client
 | Base CSS | `src/base.css` | Buttons, chips, badges, cards, sheet, dialog, toast, field, toggle, slider, progress, spinner, skeleton, empty and error states. |
 | Nav | `src/nav.css`, `Nav.tsx`, `nav-order.ts` | A left rail on TV and desktop (it opens as a drawer on focus or hover), a bottom bar on phone and tablet. |
 | Focus and TV shell | `focus-shell.ts`, `keys-mode.ts`, `src/shell/`, `tizen/` | D-pad focus handling, mouse vs keyboard mode, and a self-updating Tizen loader with remote log (opt in with `"tvshell"`). |
+| Pull-to-refresh | `pull-refresh.ts`, `use-pull-refresh.ts` | Pull a page down from its top on touch screens to reload it (never with a mouse or on the TV). |
 | Window chrome | `WindowControls.tsx`, `window-chrome.ts` | Frameless Windows app title bar pieces. |
 | Icons | `src/icons.ts`, `Icon.tsx` | One 24px, 2px-stroke set with typed names. |
 | App icons | `appicons/` | Favicon, PWA (192, 512, maskable), Apple touch, Tizen, Windows `.ico` and tray icons for each app: one shape, one colour each. |

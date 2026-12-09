@@ -237,3 +237,18 @@ test('auth.css is Chromium 63 clean and the gate never uses flex gap or aspect-r
     assert.ok(!/ResizeObserver/.test(readFileSync(join(ROOT, f), 'utf8')), f)
   }
 })
+
+test('the keypad is a 3-column grid that shrinks instead of wrapping (0.5.2)', () => {
+  const css = readFileSync(join(ROOT, 'src/auth/auth.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '')
+  const pad = css.slice(css.indexOf('.pin-pad {'), css.indexOf('}', css.indexOf('.pin-pad {')))
+  assert.match(pad, /display: grid;/)
+  assert.match(pad, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/)
+  assert.match(pad, /max-width: 100%;/)
+  assert.ok(!/flex-wrap/.test(pad))
+  const key = css.slice(css.indexOf('.btn.pin-key {'), css.indexOf('}', css.indexOf('.btn.pin-key {')))
+  assert.ok(!/width:\s*[\d.]+rem/.test(key), 'no fixed key width')
+  assert.match(key, /margin: 0;/)
+  assert.ok(!/\.btn\.pin-key\s*\{[^}]*(width|margin)\s*:\s*[\d.]+rem/.test(css), 'no media query brings fixed key widths or margins back')
+  // 12 keys: 3 x 4 (1-9, delete 0 OK).
+  assert.equal(PAD_KEYS.length, 12)
+})

@@ -840,9 +840,9 @@ import './ui/transit/src/auth/auth.css'
 - `useAuthGate(base, { deviceKey })` -> `{ view: 'loading' | 'open' | 'gate', state, client, recheck }`: the app shows
   when the gate is not required, the user is signed in or the request is a device; a failed state request opens the
   app (its own offline / connect screen). `notifyUnauthorized()` (call it from the API layer on any 401) re-checks.
-- `PinGate` (full screen; `client`, `onSignedIn`, `appName`, `glyph`): user tiles, then the keypad. Touch (8 x 6.4rem
-  keys), keyboard digits / Backspace / Enter / Escape, TV remote digits, arrows (nearest key) and Back; one user is
-  picked at once, the last one is remembered (`transit.lastUser`); 8 digits send at once, shorter on OK; a wrong PIN
+- `PinGate` (full screen; `client`, `onSignedIn`, `appName`, `glyph`): user tiles, then the keypad. Touch (up to 8 x 6.4rem
+  keys in a 3 x 4 grid that narrows instead of wrapping, 0.5.2), keyboard digits / Backspace / Enter / Escape, TV
+  remote digits, arrows (nearest key) and Back; one user is picked at once, the last one is remembered (`transit.lastUser`); 8 digits send at once, shorter on OK; a wrong PIN
   shakes the dots; 423 shows a countdown. Its keydown listener (window, capture) keeps handled keys from the app.
 - `createAuthUi(deps)` -> `{ AccountPanel, UsersPanel }` for Settings (deps as `createUpdateUi`; the same object
   works): `<AccountPanel client />` (who, Sign out; a device shows "This device"), `<UsersPanel client jellyfin? />`
@@ -886,3 +886,39 @@ web.CoreWebView2.WebResourceRequested += (_, e) =>
 ```
 
 This covers fetches and media alike, so the Windows app needs no media token.
+
+## 13. Pull-to-refresh (0.5.2)
+
+Pull a page down from its top on a touch screen (phone, tablet, a Windows touchscreen) to reload it. Touch events
+only: a mouse never starts it, and on `html.tv` it does nothing (keep a visible refresh action for the TV and the
+mouse). Files: `src/pull-refresh.ts` (framework-free), `src/use-pull-refresh.ts` (Preact hook); the indicator's CSS
+(`.pull-refresh`) is in `base.css`, so there is no extra stylesheet to import.
+
+```tsx
+import { useRef } from 'preact/hooks'
+import { usePullRefresh } from './ui/transit/src/use-pull-refresh'
+
+function Library() {
+  const page = useRef<HTMLDivElement>(null)
+  usePullRefresh(page, () => reloadLibrary())        // return the promise: the spinner runs until it settles
+  return <div class="page" data-vscroll="" ref={page}>...</div>
+}
+```
+
+- `usePullRefresh(ref, onRefresh, { threshold?, enabled? })`: `ref` is the screen's own vertical scroller (the
+  `.page[data-vscroll]` element that actually scrolls). `onRefresh` may return a promise; the latest function is
+  used without re-attaching. `enabled: false` pauses it (e.g. while a sheet or the player is open over the page).
+- Without Preact: `const detach = attachPullRefresh(el, onRefresh, { threshold?, enabled?: () => boolean })`.
+- A pull starts only when the scroller, and any scroller between it and the finger, is at scrollTop 0, and the finger
+  moves down more than 1.2x as far as sideways past an 8px slop: taps, scrolls and swipes in `[data-hscroll]` rows are
+  untouched. Inputs, textareas, selects and anything inside `[data-no-pull]` never start one (mark a draggable
+  slider or a seek bar near the top with it).
+- Release past 64px of indicator travel (about 90px of finger travel; the rubber band eases to 128px) refreshes; the
+  chip holds at 56px and spins at least 450ms. A second pull while one runs is ignored.
+- While attached the scroller gets `overscroll-behavior-y: contain` (the browser's own pull-to-refresh and scroll
+  chaining stay off); detaching restores it. touchmove is the only non-passive listener and calls preventDefault
+  only during a pull. Motion is transform / opacity; `prefers-reduced-motion` drops the spin and settle transition.
+- The chip (`.pull-refresh`, `aria-hidden`) is appended to `<body>` and placed at the scroller's top centre at the
+  start of each pull, so it works whatever the scroller's position or the app's header.
+- Data that came from the network should also be reloadable without a gesture on the TV and with a mouse (a refresh
+  button or the screen's own reload on focus).
