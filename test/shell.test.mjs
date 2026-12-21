@@ -3,8 +3,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  AUTO_CHECK_EVERY_MS, autoCheckDue, decideUpdate, defineTransitApp, describeShell, findShell, parseManifest,
-  serverName, shellInfo, toHex, transitApp, verifyFile,
+  AUTO_CHECK_EVERY_MS, autoCheckDue, decideUpdate, defineTransitApp, describeShell, findShell, onDeepLink, parseDeepLink,
+  parseManifest, serverName, shellInfo, takeDeepLink, toHex, transitApp, verifyFile,
 } from '../src/shell/shell.ts'
 
 const SHA = 'a'.repeat(64)
@@ -108,4 +108,43 @@ test('defineTransitApp fills defaults, registers on window; shellInfo reads the 
   } finally {
     globalThis.window = prev
   }
+})
+
+// ---- Smart Hub Preview deep links (SHELL_VERSION 3) ----------------------------------------
+test('onDeepLink / takeDeepLink: use the loader on shell 3, no-ops on older loaders and the web', () => {
+  let pending = 'x'
+  const subs = []
+  const v3 = {
+    ...loader(3),
+    deepLink() { const v = pending; pending = null; return v },
+    onDeepLink(cb) { subs.push(cb); return () => subs.splice(subs.indexOf(cb), 1) },
+  }
+  const w = { __transitShell: v3 }
+  assert.equal(takeDeepLink(w), 'x')
+  assert.equal(takeDeepLink(w), null)
+  const got = []
+  const off = onDeepLink((v) => got.push(v), w)
+  subs.forEach((cb) => cb('y'))
+  assert.deepEqual(got, ['y'])
+  off()
+  assert.equal(subs.length, 0)
+
+  for (const old of [{ __transitShell: loader(2) }, {}, null]) {
+    assert.equal(takeDeepLink(old), null)
+    const o = onDeepLink(() => assert.fail('never'), old)
+    assert.equal(typeof o, 'function')
+    o()
+  }
+  // a throwing loader does not break the UI
+  const boom = { __transitShell: { ...loader(3), deepLink() { throw new Error('x') }, onDeepLink() { throw new Error('x') } } }
+  assert.equal(takeDeepLink(boom), null)
+  assert.equal(typeof onDeepLink(() => {}, boom), 'function')
+  // without a window argument: the global one (none in node) -> no-op
+  assert.equal(takeDeepLink(), null)
+})
+
+test('parseDeepLink: the compact {"a","id"} convention; null for anything else', () => {
+  assert.deepEqual(parseDeepLink('{"a":"play","id":"42","t":"123"}'), { a: 'play', id: '42', t: '123' })
+  assert.deepEqual(parseDeepLink('{"a":"open","n":5}'), { a: 'open' })
+  for (const bad of [null, undefined, '', 'play:42', '[1]', '{"id":"1"}', '{"a":""}', '"a"']) assert.equal(parseDeepLink(bad), null, String(bad))
 })

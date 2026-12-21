@@ -7,9 +7,10 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import {
-  assembleShell, builtTime, compatGuard, deviceScript, injectBundle, normalizeAppConfig, sha256, shellVersionOf, uiVersion,
+  assembleShell, builtTime, compatGuard, deviceScript, injectBundle, normalizeAppConfig, previewConfig, previewEndpoint, sha256,
+  shellVersionOf, uiVersion,
 } from '../tizen/assemble-shell.mjs'
-import { wgtNameOf, withDeviceKey } from '../tizen/wgt.mjs'
+import { deviceKeyOf, wgtNameOf, withDeviceKey, withPreview } from '../tizen/wgt.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TERMINAL = { id: 'terminal', name: 'Terminal', storagePrefix: 'terminal.', tokenHeader: 'X-Terminal-Token', dbName: 'terminal-ui', stateKey: 'terminal.shell', wgtName: 'Terminal.wgt' }
@@ -56,7 +57,8 @@ test('assembleShell writes boot.js, index.html and the /tv/ bundle in the Termin
   const cssBuf = Buffer.from('a{}')
   const r = assembleShell({ shellDir, appDir, tvDir, app: TERMINAL, jsBuf, cssBuf, shellMin: 1, jsForbidden: ['globalThis'], env: { SOURCE_DATE_EPOCH: '2' } })
   assert.deepEqual(r.errors, [])
-  assert.equal(r.shellVersion, 2)
+  assert.equal(r.shellVersion, 3)
+  assert.equal(r.preview, null)
   assert.equal(r.built, 2000)
   assert.deepEqual(r.fonts, ['FiraCode-400.woff2'])
   const manifest = JSON.parse(readFileSync(join(tvDir, 'manifest.json'), 'utf8'))
@@ -128,4 +130,87 @@ test('device key: transit-device.js in the package before boot.js, never in the 
   const c = withDeviceKey([{ name: 'boot.js', data: Buffer.from('b') }], '')
   assert.equal(c.hasKey, false)
   assert.deepEqual(c.entries.map((e) => e.name), ['boot.js', 'transit-device.js'])
+})
+
+// Smart Hub Preview (0.6.0, SHELL_VERSION 3): TRANSIT_PREVIEW_URL goes into config.xml.
+const CONFIG = `<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="x" version="0.1.0">
+  <tizen:application id="TerminalTv.Terminal" package="TerminalTv" required_version="5.0"/>
+  <content src="index.html"/>
+</widget>
+`
+
+test('previewEndpoint: appends the URL-encoded device key as k, keeps a query and a hash', () => {
+  assert.equal(previewEndpoint('http://192.168.0.223:7335/tv/preview.json', null), 'http://192.168.0.223:7335/tv/preview.json')
+  assert.equal(previewEndpoint(' http://h:1/tv/preview.json ', ''), 'http://h:1/tv/preview.json')
+  assert.equal(previewEndpoint('http://h:1/tv/preview.json', 'a b&c=d/+'), 'http://h:1/tv/preview.json?k=a%20b%26c%3Dd%2F%2B')
+  assert.equal(previewEndpoint('https://h/p?x=1#f', 'k1'), 'https://h/p?x=1&k=k1#f')
+  for (const bad of ['', 'ftp://h/p', '/tv/preview.json', 'http://', 'http://h/a b', null]) assert.throws(() => previewEndpoint(bad, 'k'), /TRANSIT_PREVIEW_URL/, String(bad))
+})
+
+test('previewConfig: adds the metadata + eden_resume app-control before </widget>, escaped, idempotent', () => {
+  const out = previewConfig(CONFIG, 'http://h:7335/tv/preview.json?x=1&k=a%26b')
+  assert.ok(out.includes('<tizen:metadata key="http://samsung.com/tv/metadata/use.preview" value="endpoint_URL=http://h:7335/tv/preview.json?x=1&amp;k=a%26b"/>'))
+  assert.ok(out.includes('<tizen:src name="index.html" reload="disable"/>'))
+  assert.ok(out.includes('<tizen:operation name="http://samsung.com/appcontrol/operation/eden_resume"/>'))
+  assert.ok(out.indexOf('use.preview') > out.indexOf('<content'))
+  assert.ok(out.trimEnd().endsWith('</widget>'))
+  assert.ok(out.startsWith(CONFIG.slice(0, CONFIG.indexOf('</widget>'))))
+  // a second run replaces the block; null removes it and gives back the original
+  const again = previewConfig(out, 'http://other/p')
+  assert.equal(again.split('use.preview').length, 2)
+  assert.ok(again.includes('endpoint_URL=http://other/p"'))
+  assert.equal(previewConfig(again, null), CONFIG)
+  assert.equal(previewConfig(CONFIG, null), CONFIG)
+  // CRLF files stay CRLF
+  const crlf = previewConfig(CONFIG.replace(/\n/g, '\r\n'), 'http://h/p')
+  assert.ok(!/[^\r]\n/.test(crlf))
+  assert.throws(() => previewConfig('<widget>', 'http://h/p'), /<\/widget>/)
+  assert.throws(() => previewConfig('<widget></widget>', 'http://h/p'), /xmlns:tizen/)
+})
+
+test('assembleShell: TRANSIT_PREVIEW_URL writes the preview block with ?k=; unset leaves config.xml alone', () => {
+  const base = mkdtempSync(join(tmpdir(), 'transit-prev-'))
+  const shellDir = join(base, 'shell')
+  const appDir = join(base, 'app')
+  const tvDir = join(base, 'tv')
+  mkdirSync(shellDir)
+  mkdirSync(appDir)
+  copyFileSync(join(ROOT, 'tizen/boot.js'), join(shellDir, 'boot.js'))
+  writeFileSync(join(shellDir, 'index.html'), '<body><!--BUNDLE--><script src="boot.js"></script></body>')
+  writeFileSync(join(appDir, 'config.xml'), CONFIG)
+  const args = { shellDir, appDir, tvDir, app: TERMINAL, jsBuf: Buffer.from('x'), cssBuf: Buffer.from('y'), shellMin: 1 }
+  const plain = assembleShell({ ...args, env: { TRANSIT_DEVICE_KEY: 'key-1' } })
+  assert.equal(plain.preview, null)
+  assert.equal(readFileSync(join(appDir, 'config.xml'), 'utf8'), CONFIG)
+  const r = assembleShell({ ...args, env: { TRANSIT_DEVICE_KEY: 'key 1', TRANSIT_PREVIEW_URL: 'http://192.168.0.223:7335/tv/preview.json' } })
+  assert.deepEqual(r.errors, [])
+  assert.equal(r.preview, 'http://192.168.0.223:7335/tv/preview.json?k=key%201')
+  const xml = readFileSync(join(appDir, 'config.xml'), 'utf8')
+  assert.ok(xml.includes('value="endpoint_URL=http://192.168.0.223:7335/tv/preview.json?k=key%201"'))
+  for (const f of readdirSync(tvDir)) assert.ok(!readFileSync(join(tvDir, f), 'utf8').includes('key%201'), f)
+  const noKey = assembleShell({ ...args, env: { TRANSIT_PREVIEW_URL: 'http://h/tv/preview.json' } })
+  assert.equal(noKey.preview, 'http://h/tv/preview.json')
+  assert.equal(readFileSync(join(appDir, 'config.xml'), 'utf8').split('use.preview').length, 2)
+  const bad = assembleShell({ ...args, env: { TRANSIT_PREVIEW_URL: 'nope' } })
+  assert.equal(bad.errors.length, 1)
+  assert.match(bad.errors[0], /Smart Hub Preview/)
+  rmSync(join(appDir, 'config.xml'))
+  assert.match(assembleShell({ ...args, env: { TRANSIT_PREVIEW_URL: 'http://h/p' } }).errors[0], /config\.xml/)
+  rmSync(base, { recursive: true, force: true })
+})
+
+test('wgt.mjs withPreview: the package-time URL with the packaged device key; unset keeps config.xml', () => {
+  assert.equal(deviceKeyOf(deviceScript('k"1')), 'k"1')
+  assert.equal(deviceKeyOf(deviceScript(null)), null)
+  assert.equal(deviceKeyOf('junk'), null)
+  const entries = withDeviceKey([{ name: 'config.xml', data: Buffer.from(CONFIG) }], 'pkg-key').entries
+  const same = withPreview(entries, undefined)
+  assert.equal(same.entries, entries)
+  assert.equal(same.preview, null)
+  const w = withPreview(entries, 'http://h:7335/tv/preview.json')
+  assert.equal(w.preview, 'http://h:7335/tv/preview.json?k=pkg-key')
+  assert.ok(w.entries.find((e) => e.name === 'config.xml').data.toString().includes('endpoint_URL=http://h:7335/tv/preview.json?k=pkg-key"'))
+  assert.deepEqual(w.entries.map((e) => e.name), entries.map((e) => e.name))
+  assert.throws(() => withPreview([{ name: 'boot.js', data: Buffer.from('') }], 'http://h/p'), /config\.xml/)
 })

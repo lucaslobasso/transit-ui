@@ -67,6 +67,15 @@ public sealed class Fixture : IAsyncDisposable
         app.MapGet("/healthz", new RequestDelegate(ctx => ctx.Response.WriteAsync("ok")));
         app.MapGet("/tv/manifest.json", new RequestDelegate(ctx => ctx.Response.WriteAsync("{}")));
         app.MapGet("/index.html", new RequestDelegate(ctx => ctx.Response.WriteAsync("spa")));
+        app.MapTransitPreview(ctx =>
+        {
+            var b = new TransitPreviewBuilder().Section("Continue watching");
+            b.Tile("Dune", TransitPreview.Url(ctx, "/tv/preview/img/1.jpg"), TransitPreviewBuilder.Action("play", "1"), playable: true);
+            return Task.FromResult(b.Build(Now));
+        });
+        app.MapTransitPreview("/custom/preview", _ => Task.FromResult(TransitPreview.Empty(Now)));
+        app.MapGet("/tv/preview/img/{id}", new RequestDelegate(ctx => ctx.Response.WriteAsync("img:" + (TransitAuth.CurrentUser(ctx) ?? "-"))));
+        app.MapGet("/tv/previewish", new RequestDelegate(ctx => ctx.Response.WriteAsync("open")));
         await app.StartAsync();
         return app.GetTestClient();
     }

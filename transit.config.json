@@ -57,6 +57,10 @@
       {
         "from": "server/TransitAuth.cs",
         "to": "/server/{App}.Server/Transit/TransitAuth.cs"
+      },
+      {
+        "from": "server/TransitPreview.cs",
+        "to": "/server/{App}.Server/Transit/TransitPreview.cs"
       }
     ]
   },

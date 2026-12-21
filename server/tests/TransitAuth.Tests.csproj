@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests for server/TransitAuth.cs, compiled in as source the way the apps vendor it. The global usings below are
+  <!-- Tests for server/TransitAuth.cs and server/TransitPreview.cs, compiled in as source the way the apps vendor it. The global usings below are
        the Web SDK's implicit ones, so the file builds here exactly as in <App>.Server (net11.0, warnings as errors,
        the trim / AOT analyzers on: no IL2026 / IL3050). Run: dotnet test server/tests -->
   <PropertyGroup>
@@ -19,6 +19,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Compile Include="../TransitAuth.cs" Link="TransitAuth.cs" />
+    <Compile Include="../TransitPreview.cs" Link="TransitPreview.cs" />
   </ItemGroup>
 
   <ItemGroup>
