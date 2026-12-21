@@ -56,6 +56,7 @@ browser). Each app runs as a server in Docker on your machine or NAS; the client
 | Icons | `src/icons.ts`, `Icon.tsx` | One 24px, 2px-stroke set with typed names. |
 | App icons | `appicons/` | Favicon, PWA (192, 512, maskable), Apple touch, Tizen, Windows `.ico` and tray icons for each app: one shape, one colour each. |
 | PIN gate | `server/TransitAuth.cs`, `src/auth/` | One sign-in for every app on a server: PINs in a shared `users.json`, a session cookie per app, a device key for TV and Windows hosts. Off until the server has `TRANSIT_SECRET`. |
+| Smart Hub Preview | `server/TransitPreview.cs`, `tizen/`, `src/shell/` | Tiles on the Samsung TV home bar (continue watching and the like): the server builds the JSON, the `.wgt` points at it (`TRANSIT_PREVIEW_URL`), a tile click reaches the UI through `onDeepLink()`. |
 
 The visual rules (surfaces, accent use, navigation, what to avoid) are in [DESIGN.md](DESIGN.md).
 
@@ -108,13 +109,13 @@ then re-sync, commit and rebuild the app.
 (icons, marks) and the optional sets it uses:
 
 - `"tvshell"`: the Tizen shell (`src/shell/` plus `tizen/boot.js`, `wgt.mjs`, `assemble-shell.mjs`).
-- `"server"`: `server/TransitAuth.cs`, vendored to `server/<App>.Server/Transit/`.
+- `"server"`: `server/TransitAuth.cs` and `server/TransitPreview.cs`, vendored to `server/<App>.Server/Transit/`.
 - An app may set its own `dest` and `shared` (Dial does: plain CSS and woff2 into `src/web/transit`, no build step).
 
 The app then loads `fonts.css`, `tokens.css`, `accent.css`, `base.css` and `nav.css` in that order and wraps its UI in
 `.app-shell`. The full wiring is in [docs/integration.md](docs/integration.md): nav and focus (sections 1 to 3),
-per-app notes (4 to 6), the checklist (7), Dial (8), TV shell (9), theming (10), Windows chrome (11) and the PIN gate
-(12). Palette notes are in [docs/palettes.md](docs/palettes.md).
+per-app notes (4 to 6), the checklist (7), Dial (8), TV shell (9), theming (10), Windows chrome (11), the PIN gate
+(12), pull-to-refresh (13) and the Smart Hub Preview (14). Palette notes are in [docs/palettes.md](docs/palettes.md).
 
 ## Add an accent or an app
 

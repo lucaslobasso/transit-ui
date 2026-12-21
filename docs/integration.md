@@ -798,7 +798,7 @@ app.MapTransitAuth();
 open and the SPA draws the gate), `OpenPaths` (`/healthz`, `/tv`, `/api/log`, `/api/auth/state`, `/api/auth/users`,
 `/api/auth/login`; segment prefixes), `CookieName` (`transit_session`), `Secret`, `DeviceKey`, `UsersPath`,
 `SessionMaxAge` (400 days), `MaxFailures` (5), `LockoutTime` (60 s), `Iterations` (210 000), `MediaTokenLifetime` (12 h),
-`Clock`.
+`Clock`, `PreviewPaths` (0.6.0: `/tv/preview.json`, `/tv/preview`; gated, device key also as `?k=`, see section 14).
 
 API (the same in every app):
 
@@ -922,3 +922,127 @@ function Library() {
   start of each pull, so it works whatever the scroller's position or the app's header.
 - Data that came from the network should also be reloadable without a gesture on the TV and with a mouse (a refresh
   button or the screen's own reload on focus).
+
+## 14. Smart Hub Preview (0.6.0)
+
+Tiles on the Samsung TV home bar when the app's icon has focus (like Netflix's "continue watching"). Public preview
+mode: no service on the TV; the TV fetches a JSON from the URL in the `.wgt`'s `config.xml` about every 10 minutes.
+A tile click starts the app (or resumes it) with that tile's `action_data`. Pieces: `server/TransitPreview.cs` (set
+`server`), the preview paths of `TransitAuth`, `tizen/assemble-shell.mjs` / `wgt.mjs` (config.xml) and `tizen/boot.js`
++ `src/shell/shell.ts` (the click). **Real-TV unknown:** Samsung documents Smart Hub Preview for 2016-2021 TVs; whether
+a sideloaded (Apps2Samsung / developer mode) install shows the tiles is unverified, so check one TV before relying on it.
+
+### Server: the endpoint (`server/TransitPreview.cs`)
+
+```csharp
+using Transit;
+app.MapTransitPreview(async ctx =>                  // GET /tv/preview.json, application/json, no-store
+{
+    var p = new TransitPreviewBuilder().Section("Continue watching");
+    foreach (var item in await resume.Items(ctx.RequestAborted))
+        p.Tile(item.Name,
+            TransitPreview.Url(ctx, "/tv/preview/img/" + item.Id + ".jpg"),   // absolute, carries the request's ?k=
+            TransitPreviewBuilder.Action("play", item.Id),                     // {"a":"play","id":"..."}
+            subtitle: item.Episode, ratio: TransitPreviewRatio.Wide, playable: true);
+    p.Section("Next up");
+    // ...
+    return p.Build(DateTimeOffset.UtcNow);          // expires in 1 day (pass a lifetime; clamped to 1 min..7 days)
+});
+app.MapGet("/tv/preview/img/{id}", ...);            // the images (see below), also covered by the gate rules
+```
+
+- `TransitPreviewBuilder`: `Section(title)` then `Tile(title, imageUrl, actionData, subtitle?, ratio = "16by9",
+  playable = false)` -> `bool`. A tile is refused (false) past **40 tiles in all** (`MaxTiles`, `Full`, `Count`), for a
+  duplicate `action_data`, an empty title or action, or an image URL that is not absolute http(s); an unknown ratio
+  throws. Positions follow the order added; empty sections are left out. `Build(now, lifetime?)` -> `TransitPreview`
+  (`Sections`, `Expires` unix s; `ToJson()`, `FromJson()`, `Empty(now)` for "no tiles" (the TV then shows its default)).
+- JSON (Samsung's names): `{ "sections": [ { "title", "position", "tiles": [ { "title", "subtitle"?, "image_url",
+  "image_ratio", "action_data", "is_playable", "position" } ] } ], "expires" }`, source-generated
+  (`TransitPreviewJson`), Native AOT safe like `TransitAuth.cs`.
+- `MapTransitPreview(path?, build)`: default path `TransitPreviewDefaults.Path` (`/tv/preview.json`); a custom path is
+  added to the gate's `PreviewPaths`. Keep the handler fast and never throwing (the TV just keeps the last tiles on an
+  error): catch upstream failures and return `TransitPreview.Empty(now)` or what you have.
+- **action_data convention**: compact JSON `{"a":"<action>","id":"<item>",...}` via `TransitPreviewBuilder.Action(a,
+  id?, ("t", "90"), ...)` (extra fields are strings). Unique per preview, short (Samsung passes it as a string), and
+  stable for the same item so a later click still means something when the TV shows slightly old tiles. Actions in use:
+  `play` (start or resume the item), `open` (its detail page); add an app's own as needed.
+
+### Server: auth (`TransitAuth`, PIN gate on)
+
+The TV's preview fetcher cannot send `X-Transit-Device` and has no cookie, so the `.wgt` puts the device key in the URL
+(`?k=`). `TransitAuthOptions.PreviewPaths` (default `/tv/preview.json` and `/tv/preview/...`, segment prefixes) are:
+
+- gated like `/api` (with users the request needs a cookie, the device header or `k`) even though `/tv` is open;
+- the only paths where `?k=<TRANSIT_DEVICE_KEY>` counts (`TransitAuth.PreviewKeyQuery`, GET/HEAD only, constant-time
+  compare via `DeviceKeyMatches`); such a request is the device (`CurrentUser` = `"device"`). Elsewhere `k` is ignored.
+
+So serve the images under `/tv/preview/` (or add their prefix to `PreviewPaths`) and build their URLs with
+`TransitPreview.Url(ctx, path)`, which makes them absolute on the host the TV used and copies the request's `k`. With the
+gate off or no users the paths are open. The key appears in access logs that print query strings: keep the
+`Microsoft.AspNetCore` log level at Warning and treat the URL like the `.wgt` itself (LAN only).
+
+### Images
+
+PNG or JPG, at most **360 KB**, **250-360 px tall**, by ratio (`TransitPreviewRatio.MinSize` / `MaxSize`): `16by9`
+444x250..640x360, `4by3` 333x250..480x360, `1by1` 250x250..360x360, `2by3` 167x250..240x360. No resizing helper here:
+ask the upstream for the size, e.g. Jellyfin `/Items/{id}/Images/Backdrop?fillWidth=640&fillHeight=360&quality=80`
+(Primary for `2by3` posters: `fillWidth=240&fillHeight=360`), YouTube `hqdefault` (480x360: `4by3`; `mqdefault` at
+320x180 is too small), and proxy it from `/tv/preview/img/...` with a cache header. Check the byte size of PNGs.
+
+### TV: config.xml (build with `TRANSIT_PREVIEW_URL`)
+
+`assembleShell()` reads `TRANSIT_PREVIEW_URL` (the full endpoint URL the TV can reach, e.g.
+`http://192.168.0.223:7335/tv/preview.json`) and, when set, adds to the `config.xml` the app copied into `appDir`:
+
+```xml
+<!-- transit-ui: Smart Hub Preview -->
+<tizen:metadata key="http://samsung.com/tv/metadata/use.preview" value="endpoint_URL=http://192.168.0.223:7335/tv/preview.json?k=<key>"/>
+<tizen:app-control>
+  <tizen:src name="index.html" reload="disable"/>
+  <tizen:operation name="http://samsung.com/appcontrol/operation/eden_resume"/>
+</tizen:app-control>
+<!-- /transit-ui: Smart Hub Preview -->
+```
+
+`?k=` is the URL-encoded `TRANSIT_DEVICE_KEY` when one is set. Unset: `config.xml` is unchanged (no preview). The result
+has `preview` (the endpoint written, or null); a bad URL or a missing `config.xml` is in `errors`. `wgt.mjs` does the
+same at package time when `TRANSIT_PREVIEW_URL` is set there (with the package's device key), replacing the block, and
+prints the endpoint with the key masked. Build: `TRANSIT_DEVICE_KEY=<key> TRANSIT_PREVIEW_URL=http://<host>:<port>/tv/preview.json npm run wgt`.
+Helpers: `previewEndpoint(url, key)`, `previewConfig(configXml, endpoint | null)` (assemble-shell.mjs), `withPreview(entries,
+url)`, `deviceKeyOf(script)` (wgt.mjs). The block is in the packaged app only (never the `/tv/` bundle).
+
+### TV: the click (SHELL_VERSION 3)
+
+A click launches the app, or (reload disabled) resumes it and fires `appcontrol` on the window, with an app control
+whose data key `PAYLOAD` has `value[0]` = `{"values":"<action_data>"}`. boot.js reads it at start
+(`tizen.application.getCurrentApplication().getRequestedAppControl()`) and on every `appcontrol` event, unwraps
+`values` and keeps it pending until the UI takes it. Loader API: `__transitShell.deepLink()` (the pending one,
+consumed, or null) and `__transitShell.onDeepLink(cb)` (a pending one at once, then each click; returns unsubscribe).
+Without `tizen` (web) nothing happens. In the UI, use the typed helpers (no-ops on the web and on older shells):
+
+```tsx
+import { onDeepLink, parseDeepLink } from './ui/transit/src/shell/shell'
+
+useEffect(() => onDeepLink((data) => {
+  const link = parseDeepLink(data)                  // { a, id?, ... } or null
+  if (!link) return
+  if (link.a === 'play' && link.id) openPlayer(link.id)
+  else if (link.a === 'open' && link.id) openItem(link.id)
+}), [])                                             // register once the router / player can take it (after the gate)
+```
+
+- `onDeepLink(cb)` -> unsubscribe; `takeDeepLink()` -> the pending one or null; `parseDeepLink(data)` for the
+  `{"a","id"}` convention (null for anything else). `ShellInfo` has optional `deepLink?` / `onDeepLink?`.
+- Register after the PIN gate opens (inside the app), so the launching click waits pending until the app can act on it.
+- `SHELL_VERSION` is 3 (config.xml and the loader API changed): **each TV needs a one-time `.wgt` reinstall**, built
+  with `TRANSIT_PREVIEW_URL` (and the device key). Raise an app's `SHELL_MIN` to 3 only when its UI needs the click;
+  the helpers are no-ops on shell 2, so the UI itself runs on both.
+
+### Per app
+
+1. Re-sync (`node ../transit-ui/sync.mjs <app>`): `TransitPreview.cs` lands next to `TransitAuth.cs`.
+2. Server: `MapTransitPreview(...)` with the app's sections (Terminal: Jellyfin resume + next up; Tube: recent
+   playlists / mixes; Line: continue reading; Route: recent files), images under `/tv/preview/img/`, sized as above.
+3. UI: `onDeepLink` + `parseDeepLink`, mapping the app's actions.
+4. Build the `.wgt` with `TRANSIT_PREVIEW_URL=http://<server LAN address>:<port>/tv/preview.json` and
+   `TRANSIT_DEVICE_KEY`, reinstall on each TV, then check the tiles appear (allow ~10 minutes) and a click opens the item.

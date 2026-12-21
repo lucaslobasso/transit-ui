@@ -104,7 +104,14 @@ function fakeWindow(extra, records) {
   }
   return { win, store, appended }
 }
-const tick = () => new Promise((r) => setTimeout(r, 30))
+// Waits until start() has picked a UI (the fake IndexedDB answers through a few timers, which a
+// fixed delay sometimes missed under a loaded parallel run), at most about 1.5 s.
+const tick = async (win) => {
+  for (let i = 0; i < 150; i++) {
+    await new Promise((r) => setTimeout(r, 10))
+    if (win && win.__transitShell && win.__transitShell.source) return
+  }
+}
 
 test('start: bundled UI; exposes __transitShell and the legacy __terminalShell; Terminal names', async () => {
   const { win, store, appended } = fakeWindow({
@@ -112,7 +119,7 @@ test('start: bundled UI; exposes __transitShell and the legacy __terminalShell; 
     __transitBundle: { version: 'b1', built: 100, fonts: [] },
   })
   core.start(win)
-  await tick()
+  await tick(win)
   assert.equal(win.__transitShell, win.__terminalShell)
   assert.equal(win.__transitShell.source, 'bundled')
   assert.equal(win.__transitShell.version, 'b1')
@@ -128,7 +135,7 @@ test('start: cached UI from the Terminal IndexedDB, sourceURL named after the ap
     __transitBundle: { version: 'b1', built: 100, fonts: [] },
   }, { current: rec })
   core.start(win)
-  await tick()
+  await tick(win)
   assert.equal(win.__terminalShell.source, 'cached')
   assert.equal(win.__terminalShell.version, 'c2')
   assert.equal(JSON.parse(store['terminal.shell']).trial, 'c2')
@@ -141,6 +148,82 @@ test('start: cached UI from the Terminal IndexedDB, sourceURL named after the ap
 test('start: reads the bundle stamp from the legacy __<id>Bundle too', async () => {
   const { win } = fakeWindow({ __transitApp: { id: 'terminal' }, __terminalBundle: { version: 'old', built: 1 } })
   core.start(win)
-  await tick()
+  await tick(win)
   assert.equal(win.__transitShell.bundled.version, 'old')
+})
+
+// ---- Smart Hub Preview deep links (SHELL_VERSION 3) ----------------------------------------
+const payload = (actionData) => ({
+  operation: 'http://samsung.com/appcontrol/operation/eden_resume',
+  data: [{ key: 'OTHER', value: ['x'] }, { key: 'PAYLOAD', value: [JSON.stringify({ values: actionData })] }],
+})
+
+test('previewAction: unwraps PAYLOAD {"values"}; null for other launches and junk', () => {
+  assert.equal(core.SHELL_VERSION, 3)
+  assert.equal(core.previewAction(payload('{"a":"play","id":"42"}')), '{"a":"play","id":"42"}')
+  assert.equal(core.previewAction(null), null)
+  assert.equal(core.previewAction({ operation: 'x', data: [] }), null)
+  assert.equal(core.previewAction({ data: [{ key: 'PAYLOAD', value: [] }] }), null)
+  assert.equal(core.previewAction({ data: [{ key: 'PAYLOAD', value: ['not json'] }] }), null)
+  assert.equal(core.previewAction({ data: [{ key: 'PAYLOAD', value: ['{"values":5}'] }] }), null)
+  assert.equal(core.previewAction({ data: [{ key: 'PAYLOAD', value: ['{"values":""}'] }] }), null)
+  assert.equal(core.previewAction({ data: 'x' }), null)
+})
+
+function tizenWindow(initial) {
+  let current = initial
+  const listeners = {}
+  const { win } = fakeWindow({
+    __transitApp: { id: 'terminal' },
+    __transitBundle: { version: 'b1', built: 100, fonts: [] },
+    addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn) },
+    tizen: { application: { getCurrentApplication: () => ({ getRequestedAppControl: () => (current ? { appControl: current } : null) }) } },
+  })
+  return { win, resume(ac) { current = ac; for (const fn of listeners.appcontrol || []) fn({}) } }
+}
+
+test('start: the launching tile is pending until taken; deepLink() consumes it', async () => {
+  const { win } = tizenWindow(payload('{"a":"play","id":"1"}'))
+  core.start(win)
+  await tick(win)
+  assert.equal(win.__transitShell.shell, 3)
+  assert.equal(win.__transitShell.deepLink(), '{"a":"play","id":"1"}')
+  assert.equal(win.__transitShell.deepLink(), null)
+})
+
+test('start: onDeepLink gets the pending link at once, then each appcontrol resume; unsubscribe', async () => {
+  const { win, resume } = tizenWindow(payload('first'))
+  core.start(win)
+  await tick(win)
+  const got = []
+  const bad = () => { throw new Error('listener error') }
+  win.__transitShell.onDeepLink(bad)
+  const off = win.__transitShell.onDeepLink((v) => got.push(v))
+  assert.deepEqual(got, [])  // the first listener already took it (and threw)
+  resume(payload('second'))
+  assert.deepEqual(got, ['second'])
+  resume({ operation: 'http://tizen.org/appcontrol/operation/default', data: [] }) // a plain launch: nothing
+  assert.deepEqual(got, ['second'])
+  assert.equal(win.__transitShell.deepLink(), null)
+  off()
+  resume(payload('third'))
+  assert.deepEqual(got, ['second'])
+  assert.equal(typeof win.__transitShell.onDeepLink(null), 'function')
+})
+
+test('start: a listener registered later still gets the launching tile; no tizen (web) is inert', async () => {
+  const { win } = tizenWindow(payload('launch'))
+  core.start(win)
+  await tick(win)
+  const got = []
+  win.__transitShell.onDeepLink((v) => got.push(v))
+  assert.deepEqual(got, ['launch'])
+  const web = fakeWindow({ __transitApp: { id: 'line' } }).win
+  core.start(web)
+  await tick(web)
+  assert.equal(web.__transitShell.deepLink(), null)
+  const broken = fakeWindow({ tizen: { application: { getCurrentApplication() { throw new Error('no') } } } }).win
+  core.start(broken)
+  await tick(broken)
+  assert.equal(broken.__transitShell.deepLink(), null)
 })

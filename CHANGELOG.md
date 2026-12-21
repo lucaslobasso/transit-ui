@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.6.0 (2026-12-20)
+
+**Smart Hub Preview**: tiles on the Samsung TV home bar for every app (public preview: the TV fetches a JSON from the
+server about every 10 minutes). Apps re-sync (new `server/<App>.Server/Transit/TransitPreview.cs`); the TV apps need a
+one-time `.wgt` reinstall (SHELL_VERSION 3). Wiring: integration.md section 14.
+
+- **Server** (`server/TransitPreview.cs`, set `server`, Native AOT safe): `TransitPreview` / `TransitPreviewSection` /
+  `TransitPreviewTile` (Samsung's snake_case JSON via the source-generated `TransitPreviewJson`), `TransitPreviewBuilder`
+  (`Section`, `Tile` -> bool: at most 40 tiles, unique `action_data`, absolute http(s) images; `Build(now, lifetime?)`
+  with `expires` clamped to 1 min..7 days; `Action(a, id?, ...)` -> `{"a":"play","id":"..."}`), `TransitPreviewRatio`
+  (`16by9` `4by3` `1by1` `2by3`, `MinSize` / `MaxSize`, 360 KB), `TransitPreview.Url(ctx, path)` (absolute, carries
+  `?k=`), `TransitPreview.Empty(now)` and `MapTransitPreview(path = "/tv/preview.json", build)` (application/json,
+  no-store).
+- **Auth** (`TransitAuth.cs`): `TransitAuthOptions.PreviewPaths` (default `/tv/preview.json`, `/tv/preview`) are gated
+  although `/tv` is open, and accept the device key as `?k=` (`TransitAuth.PreviewKeyQuery`, GET/HEAD, constant-time),
+  because the TV's preview fetcher sends no headers. `k` counts nowhere else. New: `DeviceKeyMatches`, `IsPreviewPath`,
+  `PreviewKeyAllowed`, `IsGated`. `MapTransitPreview` adds a custom path to `PreviewPaths`.
+- **Build** (`assemble-shell.mjs`, `wgt.mjs`): `TRANSIT_PREVIEW_URL` adds the `use.preview` metadata
+  (`endpoint_URL=<url>?k=<device key>`) and an `index.html` app-control with `reload="disable"` and the `eden_resume`
+  operation to `config.xml`; unset leaves it unchanged. `wgt.mjs` re-writes it at package time when set there.
+  `previewEndpoint`, `previewConfig`, `withPreview`, `deviceKeyOf`; `assembleShell()` returns `preview`.
+- **TV shell**: `SHELL_VERSION` 3. boot.js reads the tile's `PAYLOAD` (`{"values": action_data}`) at start and on the
+  window `appcontrol` event: `__transitShell.deepLink()` (pending, consumed) and `onDeepLink(cb)` (returns
+  unsubscribe). shell.ts: `onDeepLink(cb)`, `takeDeepLink()` (no-ops on the web and on shells before 3),
+  `parseDeepLink(data)`.
+- Real-TV check pending: Samsung documents the feature for 2016-2021 TVs; sideloaded installs are unverified.
+- test: boot (PAYLOAD parsing, pending / listeners / resume), shell helpers, config.xml injection and wgt, server
+  (builder limits, JSON names, `?k=` only on preview paths and GET, gate off / no users / no device key).
+
 ## 0.5.2 (2026-12-09)
 
 **PIN keypad fix** and a shared **pull-to-refresh**. Apps re-sync (two new files in `src/`).

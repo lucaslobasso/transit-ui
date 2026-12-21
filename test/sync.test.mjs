@@ -290,10 +290,11 @@ test('use: a set target with {App} lands per app, gets a // header, and --check 
   done(f);
 });
 
-test('real config: every TV app gets TransitAuth.cs in its own server project; dial does not', () => {
+test('real config: every TV app gets TransitAuth.cs and TransitPreview.cs in its own server project; dial does not', () => {
   const dirs = { terminal: 'Terminal', tube: 'Tube', line: 'Line', route: 'Route' };
   for (const [app, App] of Object.entries(dirs)) {
     assert.ok(realPlan(app).includes(`server/${App}.Server/Transit/TransitAuth.cs`), app);
+    assert.ok(realPlan(app).includes(`server/${App}.Server/Transit/TransitPreview.cs`), app);
   }
   assert.ok(!realPlan('dial').some((p) => p.endsWith('.cs')));
 });
