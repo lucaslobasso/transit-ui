@@ -254,8 +254,209 @@ public class TransitAuthTests
         Assert.Equal(TransitLoginStatus.Locked, auth.Login("kai", "1234", "10.0.0.1").Status);
         Assert.Equal(TransitLoginStatus.Ok, auth.Login("kai", "1234", "10.0.0.2").Status);
         // unknown names count too, and never say so
+        f.Now = f.Now.AddSeconds(10);
         Assert.Equal(TransitLoginStatus.Wrong, auth.Login("nobody", "1234", "10.0.0.3").Status);
         Assert.Equal(TransitLoginStatus.Invalid, auth.Login("", "1234", "10.0.0.3").Status);
+    }
+
+    // ---- the limit for the whole app ----------------------------------------------------------------------
+
+    /// <summary>Sign-ins with new unknown names until one is refused; returns that answer.</summary>
+    static async Task<HttpResponseMessage> Flood(HttpClient c)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var r = await Login(c, "x" + Guid.NewGuid().ToString("N")[..12], "1234");
+            if (r.StatusCode != HttpStatusCode.Unauthorized) return r;
+        }
+        throw new InvalidOperationException("never limited");
+    }
+
+    [Fact]
+    public async Task A_flood_of_new_names_gets_429_while_users_sessions_device_and_media_tokens_keep_working()
+    {
+        await using var f = new Fixture();
+        f.AddUser("kai", "1234");
+        var c = await f.Client();
+        var cookie = CookieOf(await Login(c, "kai", "1234"));
+        var tt = (await Json(await Get(c, "/api/auth/token", cookie))).GetProperty("token").GetString();
+        f.Now = f.Now.AddMinutes(1);
+
+        var limited = await Flood(c);
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal(TimeSpan.FromSeconds(1), limited.Headers.RetryAfter!.Delta);
+        var body = await Json(limited);
+        Assert.Equal(1, body.GetProperty("retryAfter").GetInt32());
+        Assert.StartsWith("Too many sign-ins", body.GetProperty("error").GetString());
+        Assert.False(limited.Headers.Contains("Set-Cookie"));
+
+        for (var i = 0; i < 30; i++)
+        {
+            Assert.Equal(HttpStatusCode.TooManyRequests, (await Login(c, "y" + i, "1234")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Get(c, "/api/me", cookie)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Get(c, "/api/me", device: "dev-key-123")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Get(c, "/api/me?tt=" + tt)).StatusCode);
+        }
+        // the reserve: a real user still signs in during the flood
+        Assert.Equal(HttpStatusCode.NoContent, (await Login(c, "kai", "1234")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_limit_covers_real_names_from_many_addresses_and_recovers_at_one_a_second()
+    {
+        await using var f = new Fixture();
+        f.AddUser("kai", "1234");
+        var auth = f.Auth;
+        for (var i = 0; i < 10; i++) Assert.Equal(TransitLoginStatus.Wrong, auth.Login("kai", "0000", "10.0.1." + i).Status);
+        var r = auth.Login("kai", "1234", "10.0.0.9");
+        Assert.Equal((TransitLoginStatus.Limited, 1), (r.Status, r.RetryAfter));
+        // unknown names wait until the reserve is full again
+        Assert.Equal(6, auth.Login("nobody", "1234", "10.0.0.9").RetryAfter);
+
+        f.Now = f.Now.AddSeconds(1);
+        Assert.Equal(TransitLoginStatus.Ok, auth.Login("kai", "1234", "10.0.0.9").Status);
+        Assert.Equal(TransitLoginStatus.Limited, auth.Login("kai", "1234", "10.0.0.9").Status);
+        // a clock set back does not stop the refill
+        f.Now = f.Now.AddHours(-1);
+        Assert.Equal(TransitLoginStatus.Limited, auth.Login("kai", "1234", "10.0.0.9").Status);
+        f.Now = f.Now.AddSeconds(1);
+        Assert.Equal(TransitLoginStatus.Ok, auth.Login("kai", "1234", "10.0.0.9").Status);
+        // never more than the burst, however long it was idle
+        f.Now = f.Now.AddDays(1);
+        for (var i = 0; i < 10; i++) Assert.Equal(TransitLoginStatus.Ok, auth.Login("kai", "1234", "10.0.0.9").Status);
+        Assert.Equal(TransitLoginStatus.Limited, auth.Login("kai", "1234", "10.0.0.9").Status);
+    }
+
+    [Fact]
+    public async Task A_locked_pair_uses_none_of_the_budget()
+    {
+        await using var f = new Fixture();
+        f.AddUser("kai", "1234");
+        var auth = f.Auth;
+        for (var i = 0; i < 100; i++) auth.Login("kai", "0000", "10.0.0.1");
+        for (var i = 0; i < 5; i++) Assert.Equal(TransitLoginStatus.Ok, auth.Login("kai", "1234", "10.0.0.2").Status);
+        Assert.Equal(TransitLoginStatus.Limited, auth.Login("kai", "1234", "10.0.0.2").Status);
+    }
+
+    [Fact]
+    public async Task Parallel_guesses_cannot_pass_the_lockout()
+    {
+        await using var f = new Fixture();
+        f.Options.LoginBurst = 1000;
+        f.Options.MaxConcurrentHashes = 16;
+        f.AddUser("kai", "1234");
+        var auth = f.Auth;
+        auth.Users.Change(list => { TransitAuth.SetPin(list[0], "1234", 50_000); return true; }); // slow enough to overlap
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var all = Enumerable.Range(0, 40).Select(_ => Task.Run(async () => { await start.Task; return await auth.LoginAsync("kai", "0000", "10.0.0.1"); })).ToList();
+        start.SetResult();
+        var results = await Task.WhenAll(all);
+        Assert.InRange(results.Count(r => r.Status == TransitLoginStatus.Wrong), 0, 4);
+        Assert.DoesNotContain(results, r => r.Status is not (TransitLoginStatus.Wrong or TransitLoginStatus.Locked));
+        var after = auth.Login("kai", "1234", "10.0.0.1");
+        Assert.Equal((TransitLoginStatus.Locked, 60), (after.Status, after.RetryAfter));
+    }
+
+    [Fact]
+    public async Task No_more_sign_ins_queue_for_hashing_than_the_burst()
+    {
+        await using var f = new Fixture();
+        f.Options.LoginInterval = TimeSpan.Zero; // no rate limit: only the queue is left
+        f.Options.LoginBurst = 3;
+        f.AddUser("kai", "1234");
+        var auth = f.Auth;
+        auth.Users.Change(list => { TransitAuth.SetPin(list[0], "1234", 500_000); return true; });
+        var all = await Task.WhenAll(Enumerable.Range(0, 12).Select(i => Task.Run(() => auth.LoginAsync("kai", "1234", "10.0.0." + i))));
+        Assert.Contains(all, r => r.Status == TransitLoginStatus.Limited);
+        Assert.InRange(all.Count(r => r.Status == TransitLoginStatus.Ok), 3, 11);
+        Assert.Equal(TransitLoginStatus.Ok, auth.Login("kai", "1234", "10.0.0.1").Status); // all slots came back
+    }
+
+    [Fact]
+    public async Task Failures_are_forgotten_after_a_while_and_the_table_is_bounded_without_dropping_a_lockout()
+    {
+        await using var f = new Fixture();
+        f.Options.LoginInterval = TimeSpan.Zero;
+        f.Options.MaxTrackedFailures = 20;
+        f.AddUser("kai", "1234");
+        var auth = f.Auth;
+        for (var i = 0; i < 5; i++) auth.Login("kai", "0000", "10.0.0.1"); // locked, and the oldest entry
+        for (var i = 0; i < 200; i++) Assert.Equal(TransitLoginStatus.Wrong, auth.Login("n" + i, "0000", "10.0.0.2").Status);
+        Assert.Equal(20, auth.TrackedFailures);
+        Assert.Equal(TransitLoginStatus.Locked, auth.Login("kai", "1234", "10.0.0.1").Status);
+
+        // full of lockouts: a new pair waits, no lockout goes
+        await using var g = new Fixture();
+        g.Options.LoginInterval = TimeSpan.Zero;
+        g.Options.MaxTrackedFailures = 2;
+        g.AddUser("kai", "1234");
+        var full = g.Auth;
+        foreach (var ip in new[] { "10.0.0.1", "10.0.0.2" })
+            for (var i = 0; i < 5; i++) full.Login("kai", "0000", ip);
+        Assert.Equal(TransitLoginStatus.Limited, full.Login("kai", "1234", "10.0.0.3").Status);
+        Assert.Equal(TransitLoginStatus.Locked, full.Login("kai", "1234", "10.0.0.1").Status);
+        g.Now = g.Now.AddSeconds(61);
+        Assert.Equal(TransitLoginStatus.Ok, full.Login("kai", "1234", "10.0.0.3").Status);
+
+        // four wrong, a quarter of an hour, four more: no lockout; the old names are gone
+        for (var i = 0; i < 4; i++) auth.Login("kai", "0000", "10.0.0.3");
+        f.Now = f.Now.AddMinutes(15);
+        for (var i = 0; i < 4; i++) Assert.Equal(TransitLoginStatus.Wrong, auth.Login("kai", "0000", "10.0.0.3").Status);
+        auth.Login("other", "0000", "10.0.0.3");
+        Assert.Equal(2, auth.TrackedFailures);
+    }
+
+    // ---- body size -----------------------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData("POST", "/api/auth/login", false)]
+    [InlineData("POST", "/api/auth/login", true)]
+    [InlineData("POST", "/api/auth/admin/users", true)]
+    [InlineData("PUT", "/api/auth/admin/users/kai", true)]
+    [InlineData("POST", "/api/auth/logout", false)]
+    public async Task Oversized_bodies_get_413_with_and_without_a_content_length(string method, string path, bool chunked)
+    {
+        await using var f = new Fixture();
+        f.AddUser("kai", "1234");
+        var c = await f.Client();
+        var cookie = CookieOf(await Login(c, "kai", "1234"));
+        HttpRequestMessage Make(int size)
+        {
+            var json = "{\"name\":\"kai\",\"pin\":\"1234\"}";
+            var req = new HttpRequestMessage(new HttpMethod(method), path) { Content = Body(json + new string(' ', size - json.Length)) };
+            req.Headers.Add("Cookie", cookie);
+            if (chunked) req.Headers.TransferEncodingChunked = true;
+            return req;
+        }
+        var big = await c.SendAsync(Make(4097));
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, big.StatusCode);
+        Assert.Equal("Request body too large", (await Json(big)).GetProperty("error").GetString());
+        Assert.NotEqual(HttpStatusCode.RequestEntityTooLarge, (await c.SendAsync(Make(4096))).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Content-Length: 50000000\r\n\r\n{")]
+    [InlineData("Transfer-Encoding: chunked\r\n\r\n2000\r\n")] // one 8 KB chunk, never the end
+    public async Task Kestrel_without_its_own_limit_answers_413_before_the_body_ends(string rest)
+    {
+        await using var f = new Fixture();
+        f.AddUser("kai", "1234");
+        var b = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        b.WebHost.UseUrls("http://127.0.0.1:0").ConfigureKestrel(k => k.Limits.MaxRequestBodySize = null);
+        b.Services.AddTransitAuth(o => (o.Secret, o.UsersPath) = ("s3cret", f.UsersPath));
+        await using var app = b.Build();
+        app.UseTransitAuth();
+        app.MapTransitAuth();
+        await app.StartAsync();
+        using var tcp = new System.Net.Sockets.TcpClient();
+        await tcp.ConnectAsync(IPAddress.Loopback, new Uri(app.Urls.First()).Port);
+        var s = tcp.GetStream();
+        await s.WriteAsync(Encoding.ASCII.GetBytes("POST /api/auth/login HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n" + rest));
+        if (rest.StartsWith("Transfer", StringComparison.Ordinal)) await s.WriteAsync(new byte[0x2000]);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var buffer = new byte[4096];
+        var n = await s.ReadAsync(buffer, timeout.Token);
+        Assert.StartsWith("HTTP/1.1 413", Encoding.ASCII.GetString(buffer, 0, n));
     }
 
     // ---- device --------------------------------------------------------------------------------------------

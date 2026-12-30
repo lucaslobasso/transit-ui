@@ -11,7 +11,7 @@ import {
   nearestBox, pinKey, pinReducer,
 } from '../src/auth/pin.ts'
 import {
-  AuthError, authCredentials, authHeaders, createAuthClient, fetchMediaToken, keepMediaToken, mediaTokenRefreshAt, notifyUnauthorized,
+  AuthError, authCredentials, authErrorText, authHeaders, createAuthClient, fetchMediaToken, keepMediaToken, mediaTokenRefreshAt, notifyUnauthorized,
   onUnauthorized, parseState, withMediaToken,
 } from '../src/auth/auth.ts'
 import { deviceKey } from '../src/shell/shell.ts'
@@ -188,6 +188,15 @@ test('auth client: 401 wrong PIN, 423 locked with retryAfter, admin 401 signals 
   await assert.rejects(createAuthClient('', null, bare.f).login('kai', '1'), (e) => e.status === 423 && e.retryAfter === 17)
   const down = createAuthClient('', null, async () => { throw new TypeError('Failed to fetch') })
   await assert.rejects(down.state(), (e) => e.status === 0 && /reach/.test(e.message))
+})
+
+test('sign-in limit: a 429 shows the server\'s message and keeps the digits for another OK', async () => {
+  const busy = fakeFetch({ 'POST /api/auth/login': { status: 429, body: { error: 'Too many sign-ins right now. Try again in a moment.', retryAfter: 1 } } })
+  const e = await createAuthClient('', null, busy.f).login('kai', '1234').then(() => null, (x) => x)
+  assert.deepEqual([e.status, e.retryAfter], [429, 1])
+  const s = run([...digits('1234'), { type: 'submit' }, { type: 'failed', message: authErrorText(e) }])
+  assert.deepEqual([s.error, s.digits, s.lockedUntil], ['Too many sign-ins right now. Try again in a moment.', '1234', 0])
+  assert.equal(canSubmit(s), true)
 })
 
 test('media token: fetched with the device header, refreshed at 75% of its life, appended as ?tt=', async () => {
