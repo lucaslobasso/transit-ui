@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.1 (2026-12-29)
+
+**Sign-in limits** in the PIN gate, for apps that are reachable from outside the home network. Server only
+(`server/TransitAuth.cs`); apps re-sync, nothing to configure.
+
+- **One limit for all sign-ins of an app**, checked before any hashing: 10 at once, then one per second
+  (`LoginBurst`, `LoginInterval`), else 429 `{ error, retryAfter }` with `Retry-After`. 5 of the 10 (`LoginReserve`)
+  are only for names in users.json, so attempts with unknown names cannot use up the real users' share. Session cookies, the
+  device key and media tokens do not pass through it. PIN hashes run one at a time (`MaxConcurrentHashes`).
+- **Lockout**: checking and counting a wrong PIN is one step, so parallel requests get 5 tries, not a few more.
+- **Failure table**: a pair is forgotten 15 minutes after its last wrong PIN (`FailureMemory`), at most 2048 pairs are kept
+  (`MaxTrackedFailures`), and an active lockout is never dropped to make room.
+- **Body size**: every `/api/auth` endpoint answers 413 above 4 KB (`MaxBodyBytes`), with or without a Content-Length and
+  also where the app lifted Kestrel's own limit.
+- New: `TransitAuth.LoginAsync`, `TransitLoginStatus.Limited`. The gate's UI is unchanged: it shows the 429 message
+  under the dots and keeps the digits, so OK tries again.
+- test: server (flood, reserve, recovery, parallel guesses, queue, table bounds, body size on TestServer and Kestrel),
+  client (429 on the keypad).
+
 ## 0.6.0 (2026-12-20)
 
 **Smart Hub Preview**: tiles on the Samsung TV home bar for every app (public preview: the TV fetches a JSON from the

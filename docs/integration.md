@@ -797,7 +797,7 @@ app.MapTransitAuth();
 `TransitAuthOptions` (all optional): `AppName`, `ProtectPrefix` (`/api`: only it is gated; the SPA's static files stay
 open and the SPA draws the gate), `OpenPaths` (`/healthz`, `/tv`, `/api/log`, `/api/auth/state`, `/api/auth/users`,
 `/api/auth/login`; segment prefixes), `CookieName` (`transit_session`), `Secret`, `DeviceKey`, `UsersPath`,
-`SessionMaxAge` (400 days), `MaxFailures` (5), `LockoutTime` (60 s), `Iterations` (210 000), `MediaTokenLifetime` (12 h),
+`SessionMaxAge` (400 days), `MaxFailures` (5), `LockoutTime` (60 s), the sign-in limits below (0.6.1), `Iterations` (210 000), `MediaTokenLifetime` (12 h),
 `Clock`, `PreviewPaths` (0.6.0: `/tv/preview.json`, `/tv/preview`; gated, device key also as `?k=`, see section 14).
 
 API (the same in every app):
@@ -806,11 +806,19 @@ API (the same in every app):
 |---|---|---|
 | `GET /api/auth/state` | yes | `{ required, signedIn, name?, device }` |
 | `GET /api/auth/users` | yes | `[{ name }]` (the tiles) |
-| `POST /api/auth/login {name, pin}` | yes | 204 + cookie; 401 wrong; 423 `{ retryAfter }` after 5 wrong PINs per (name, IP); 503 gate off |
+| `POST /api/auth/login {name, pin}` | yes | 204 + cookie; 401 wrong; 423 `{ retryAfter }` after 5 wrong PINs per (name, IP); 429 `{ retryAfter }` over the app's sign-in limit (0.6.1); 503 gate off |
 | `POST /api/auth/logout` | no | 204, cookie cleared |
 | `GET /api/auth/token` | no | `{ token, expires }` (unix s, 12 h): a media token for the caller (cookie or device header) |
 | `GET/POST /api/auth/admin/users`, `PUT/DELETE /api/auth/admin/users/{name}` | no | body `{ name?, pin?, jellyfinUser? }`. Any signed-in user; anyone while there is no user (the first one); devices get 403 |
 
+- Sign-in limits (0.6.1), all `TransitAuthOptions`: the app as a whole checks `LoginBurst` (10) PINs at once, then one per
+  `LoginInterval` (1 s; zero = no rate limit); more get 429 with `Retry-After`, before any hashing. `LoginReserve` (5)
+  of the burst is only for names in users.json. `MaxConcurrentHashes` (1) PINs are hashed at a time and no more than
+  `LoginBurst` wait. A locked pair (423) uses none of it, and requests with a session, the device key or a media token
+  never touch it. Wrong PINs are forgotten after `FailureMemory` (15 min), at most `MaxTrackedFailures` (2048) pairs
+  are remembered, active lockouts always. The counters are in memory, per app and per process. The remote IP is the
+  connection's: behind a proxy or NAT that hides it, all callers share one lockout per name.
+- Bodies (0.6.1): above `MaxBodyBytes` (4096) every `/api/auth` call answers 413, chunked bodies included.
 - users.json: `{ "users": [ { name, pinHash, salt, iterations, jellyfinUser?, version } ] }`, PBKDF2-SHA256, 16-byte
   salt, constant-time compares. Written atomically (temp file + replace) under a process lock and `users.json.lock`;
   re-read when its mtime or size changes, so a user added in one app shows in the others. An unreadable file keeps
@@ -843,7 +851,7 @@ import './ui/transit/src/auth/auth.css'
 - `PinGate` (full screen; `client`, `onSignedIn`, `appName`, `glyph`): user tiles, then the keypad. Touch (up to 8 x 6.4rem
   keys in a 3 x 4 grid that narrows instead of wrapping, 0.5.2), keyboard digits / Backspace / Enter / Escape, TV
   remote digits, arrows (nearest key) and Back; one user is picked at once, the last one is remembered (`transit.lastUser`); 8 digits send at once, shorter on OK; a wrong PIN
-  shakes the dots; 423 shows a countdown. Its keydown listener (window, capture) keeps handled keys from the app.
+  shakes the dots; 423 shows a countdown; 429 shows the server's message and keeps the digits. Its keydown listener (window, capture) keeps handled keys from the app.
 - `createAuthUi(deps)` -> `{ AccountPanel, UsersPanel }` for Settings (deps as `createUpdateUi`; the same object
   works): `<AccountPanel client />` (who, Sign out; a device shows "This device"), `<UsersPanel client jellyfin? />`
   (add with name + PIN twice + optional Jellyfin user, change PIN, delete with a confirm; 403 on a device and 503 with
